@@ -3,6 +3,8 @@ global using Terraria.ID;
 global using Terraria.IO;
 global using Terraria.ModLoader;
 using NetSimplified;
+using System.Collections;
+using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 namespace MatterRecord;
@@ -15,8 +17,9 @@ public class MatterRecord : Mod
         Instance = this;
         NetModuleLoader.CurrentMod = this;
         NetModuleLoader.LoadAutoSyncsFrom(typeof(NetModuleLoader).Assembly);
-        NetModuleLoader.LoadAutoSyncsFrom(Assembly.GetExecutingAssembly());
-        NetModuleLoader.LoadNetModules();
+        NetModuleLoader.LoadAutoSyncsFrom(Code);
+        NetModuleLoader.LoadNetModulesFrom(typeof(NetModuleLoader).Assembly);
+        NetModuleLoader.LoadNetModulesFrom(Code);
     }
 
     public override object Call(params object[] args)
