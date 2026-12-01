@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using MonoMod.Cil;
 using System.Collections.Generic;
+using System.Reflection;
 using Terraria.DataStructures;
 using Terraria.Localization;
 
@@ -89,7 +90,8 @@ public class CompendiumOfMateriaMedica : ModItem, IRecordBookItem
 
     public override void Load()
     {
-        IL_Player.PlaceThing_Tiles_BlockPlacementForAssortedThings += CompendiumOfMateriaMedicaSpawn;
+        MonoModHooks.Modify(typeof(Player).GetMethod(nameof(Player.PlaceThing_Tiles_BlockPlacementForAssortedThings), BindingFlags.Instance | BindingFlags.NonPublic), CompendiumOfMateriaMedicaSpawn);
+        // IL_Player.PlaceThing_Tiles_BlockPlacementForAssortedThings += CompendiumOfMateriaMedicaSpawn;
     }
 
     private static void CompendiumOfMateriaMedicaSpawn(ILContext il)
