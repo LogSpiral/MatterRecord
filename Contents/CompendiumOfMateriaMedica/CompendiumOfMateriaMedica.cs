@@ -90,8 +90,7 @@ public class CompendiumOfMateriaMedica : ModItem, IRecordBookItem
 
     public override void Load()
     {
-        MonoModHooks.Modify(typeof(Player).GetMethod(nameof(Player.PlaceThing_Tiles_BlockPlacementForAssortedThings), BindingFlags.Instance | BindingFlags.NonPublic), CompendiumOfMateriaMedicaSpawn);
-        // IL_Player.PlaceThing_Tiles_BlockPlacementForAssortedThings += CompendiumOfMateriaMedicaSpawn;
+        IL_Player.PlaceThing_Tiles_BlockPlacementForAssortedThings_bool_int += CompendiumOfMateriaMedicaSpawn;
     }
 
     private static void CompendiumOfMateriaMedicaSpawn(ILContext il)

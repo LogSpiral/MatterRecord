@@ -9,6 +9,7 @@ using System;
 using Terraria.Audio;
 using MatterRecord.Contents.TheManInTheHighCastle;
 using MatterRecord.Contents.EternalWine;
+using System.IO;
 namespace MatterRecord.Contents.DonQuijoteDeLaMancha;
 
 partial class DonQuijoteDeLaManchaProj
@@ -347,6 +348,22 @@ partial class DonQuijoteDeLaManchaProj
 
     private class Throwing : MeleeAction
     {
+        public override void NetReceive(BinaryReader reader)
+        {
+            base.NetReceive(reader);
+            Timer = reader.ReadInt16();
+            TimerMax = reader.ReadInt16();
+            _realPosition = reader.ReadVector2();
+            Counter = reader.ReadByte();
+        }
+        public override void NetSend(BinaryWriter writer)
+        {
+            base.NetSend(writer);
+            writer.Write((short)Timer);
+            writer.Write((short)TimerMax);
+            writer.WriteVector2(_realPosition);
+            writer.Write((byte)Counter);
+        }
         public override void UpdateStatus(bool triggered)
         {
             if (Factor > .8f)
@@ -367,12 +384,12 @@ partial class DonQuijoteDeLaManchaProj
                     _stab = UltraStab.NewUltraStabOnDefaultCanvas(15, 1f, _realPosition);
                     _stab.ApplyStdValueToVtxEffect(StandardInfo);
                 }
+                Projectile.netUpdate = true;
             }
             if (Timer != point || !triggered)
             {
                 Timer--;
             }
-
             if (Owner is Player plr)
             {
                 plr.itemTime = 2;
@@ -380,7 +397,17 @@ partial class DonQuijoteDeLaManchaProj
                 plr.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, CompositeArmRotation);
                 if (Factor > .83f)
                 {
-                    Rotation = (Main.MouseWorld - Owner.Center).ToRotation();
+                    if (plr.whoAmI == Main.myPlayer)
+                    {
+                        float rotation = (Main.MouseWorld - Owner.Center).ToRotation();
+                        if (rotation != Rotation)
+                        {
+                            Rotation = rotation;
+                            Projectile.netUpdate = true;
+                        }
+                    }
+
+
                     float factor = Utils.GetLerpValue(1, .83f, Factor);
                     plr.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Full, MathHelper.Pi / 3f * -plr.direction * MathHelper.SmoothStep(0, 1, factor));
                 }
@@ -397,10 +424,12 @@ partial class DonQuijoteDeLaManchaProj
                         plr.GetModPlayer<TheManInTheHighCastlePlayer>().Rotation = rotation * MathHelper.TwoPi * Owner.direction;
                         plr.GetModPlayer<TheManInTheHighCastlePlayer>().UseRotation = true;
                     }
+
                     if (Factor > 0.6f)
                         UpdateRealPosition_ThrowingProcess();
                     else
                         UpdateRealPosition_ReturningProcess();
+
                 }
             }
 
@@ -429,10 +458,6 @@ partial class DonQuijoteDeLaManchaProj
             _stab = null;
             _swoosh = null;
             base.OnActive();
-        }
-        public override void OnAttack()
-        {
-            base.OnAttack();
         }
         public override void Draw(SpriteBatch spriteBatch, Texture2D texture)
         {

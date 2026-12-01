@@ -55,7 +55,7 @@ public class LTFLaser : ModProjectile
     {
         if (State != LaserState.Charged) return false;
         float useless = 0f;
-        var unit = Projectile.velocity.SafeNormalize(default);
+        var unit = Projectile.velocity;
         var nunit = new Vector2(-unit.Y, unit.X) * Owner.direction;
         var position = Projectile.Center + unit * 40 - nunit * 0;
         return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(), position, position + unit * Distance, 16, ref useless);
@@ -66,8 +66,15 @@ public class LTFLaser : ModProjectile
     private void PlayerUpdates()
     {
         Projectile.Center = Owner.Center;
-        if (Projectile.owner == Main.myPlayer)
-            Projectile.velocity = Main.MouseWorld - Owner.Center;
+        if (Projectile.owner == Main.myPlayer) 
+        {
+            var unit = (Main.MouseWorld - Owner.Center).SafeNormalize(default);
+            if (Projectile.velocity != unit) 
+            {
+                Projectile.velocity = unit;
+                Projectile.netUpdate= true;
+            }
+        }
         Owner.itemAnimation = 2;
         Owner.itemTime = 2;
         Owner.heldProj = Projectile.whoAmI;
@@ -93,7 +100,7 @@ public class LTFLaser : ModProjectile
                         State = LaserState.Charged;
                         Timer = 0;
 
-                        var unit = Projectile.velocity.SafeNormalize(default);
+                        var unit = Projectile.velocity;
                         var nunit = new Vector2(-unit.Y, unit.X) * Owner.direction;
                         var position = Projectile.Center + unit * 40 - nunit * 0 + new Vector2(0, Owner.gfxOffY);
                         for (int n = 0; n < 10; n++)
@@ -110,7 +117,7 @@ public class LTFLaser : ModProjectile
                     SoundEngine.PlaySound(SoundID.Item15 with { MaxInstances = -1, Volume = .25f }, Projectile.Center);
                     Owner.GetModPlayer<MatterRecordPlayer>().strengthOfShake += .1f;
 
-                    var unit = Projectile.velocity.SafeNormalize(default);
+                    var unit = Projectile.velocity;
                     ScreenShakeSystem.Instance.ScreenOffset += -unit;
                     var nunit = new Vector2(-unit.Y, unit.X) * Owner.direction;
                     var position = Projectile.Center + unit * 40 - nunit * 0 + new Vector2(0, Owner.gfxOffY);
@@ -156,7 +163,7 @@ public class LTFLaser : ModProjectile
     public override bool PreDraw(ref Color lightColor)
     {
         var tex = TextureAssets.Projectile[Type].Value;
-        var unit = Projectile.velocity.SafeNormalize(default);
+        var unit = Projectile.velocity;
         var nunit = new Vector2(-unit.Y, unit.X) * Owner.direction;
         var position = Projectile.Center - Main.screenPosition + unit * 40 - nunit * 0 + new Vector2(0, Owner.gfxOffY);
         var rotation = unit.ToRotation();
