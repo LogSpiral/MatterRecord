@@ -10,6 +10,22 @@ public class LordOfTheFliesPlayer : ModPlayer
 
     public bool IsInTrialMode { get; set; }
 
+    /// <summary>
+    /// 审判之剑子模式：仅在 <see cref="IsInTrialMode"/> 成立时有效。
+    /// 审判模式下按 ↑+左键进入；进入后按住左键持续发射审判之光，不再需要按 ↑。
+    /// 右键退出审判模式、源质不足或切走武器时自动一并退出。
+    /// </summary>
+    public bool IsJudgmentBladeMode { get; set; }
+
+    /// <summary>
+    /// 审判之剑：进入子模式后左键需要连续按住的帧数，达到后才生成审判之光。
+    /// 15 帧 = 0.25 秒，正好一个 useTime 周期；单击（几帧就松）不会触发。
+    /// </summary>
+    public const int JudgmentBladeHoldFrames = 15;
+
+    /// <summary>审判之剑：当前左键已连续按住的帧数，松开左键或退出子模式时清零。</summary>
+    public int JudgmentBladeHoldTimer;
+
     public int ChargeTimer;
 
     public int ChargingEnergy;
@@ -74,8 +90,46 @@ public class LordOfTheFliesPlayer : ModPlayer
         if (SourceRecoveryPauseTimer > 0)
             SourceRecoveryPauseTimer--;
         if (Player.HeldItem?.ModItem is not LordOfTheFlies || ChargingEnergy < 3)
+        {
             IsInTrialMode = false;
+            // 审判之剑是审判模式的子模式，审判模式结束时一并退出
+            IsJudgmentBladeMode = false;
+        }
         //ChargingEnergy = 0;
+        // 审判之剑：长按左键计时，达到阈值才生成审判之光。
+        // 蝇王不是全自动武器（autoReuse = false），单击结束后 UseStyle 不再调用，
+        // 所以长按判定必须放在逐帧的这里，不能放在 UseStyle 里。
+        if (IsInTrialMode && IsJudgmentBladeMode && Player.whoAmI == Main.myPlayer && Player.controlUseItem)
+        {
+            JudgmentBladeHoldTimer++;
+            if (JudgmentBladeHoldTimer >= JudgmentBladeHoldFrames
+                && Player.HeldItem?.ModItem is LordOfTheFlies
+                && Player.ownedProjectileCounts[ModContent.ProjectileType<LTFLaser>()] == 0)
+            {
+                // 审判之剑伤害 = (蝇王伤害 + 子弹伤害) / 4，命中时再附加敌人最大生命的 0.2%（见 LTFLaser.ModifyHitNPC）
+                // PickAmmo 的 dontConsume 只取伤害数值、不消耗弹药
+                Player.PickAmmo(Player.HeldItem, out _, out _, out int shotDamage, out _, out _, dontConsume: true);
+
+                int proj = Projectile.NewProjectile(
+                    Player.GetSource_ItemUse(Player.HeldItem),
+                    Player.Center,
+                    default,
+                    ModContent.ProjectileType<LTFLaser>(),
+                    Math.Max(1, shotDamage / 4),
+                    Player.GetWeaponKnockback(Player.HeldItem),
+                    Player.whoAmI);
+                if (Main.netMode == NetmodeID.MultiplayerClient)
+                    NetMessage.SendData(MessageID.SyncProjectile, -1, -1, null, proj);
+
+                // 审判之剑不吃暴击，也不触发审判模式的暴击特效/蝇王暴击额外伤害
+                if (proj >= 0 && proj < Main.maxProjectiles)
+                    Main.projectile[proj].CritChance = 0;
+            }
+        }
+        else
+        {
+            JudgmentBladeHoldTimer = 0;
+        }
         // 源质恢复（使用源质强化后会暂停 30 帧）
         if (!IsInTrialMode && ChargingEnergy < 120 && SourceRecoveryPauseTimer <= 0 && (int)(Main.GlobalTimeWrappedHourly * 60) % 5 == 0)
         {
@@ -183,6 +237,7 @@ public class LordOfTheFliesPlayer : ModPlayer
         LordOfTheFliesPlayer clone = (LordOfTheFliesPlayer)targetCopy;
         clone.StoredAmmoCount = StoredAmmoCount;
         clone.IsInTrialMode = IsInTrialMode;
+        clone.IsJudgmentBladeMode = IsJudgmentBladeMode;
         clone.ChargeTimer = ChargeTimer;
         clone.ChargingEnergy = ChargingEnergy;
         // clone.PlayerKillCount = PlayerKillCount;
@@ -195,6 +250,7 @@ public class LordOfTheFliesPlayer : ModPlayer
 
         if (StoredAmmoCount != clone.StoredAmmoCount
             || IsInTrialMode != clone.IsInTrialMode
+            || IsJudgmentBladeMode != clone.IsJudgmentBladeMode
             /*|| PlayerKillCount != clone.PlayerKillCount*/
             /*|| NPCKillCount != clone.NPCKillCount*/)
             SyncPlayer(toWho: -1, fromWho: Main.myPlayer, newPlayer: false);
@@ -206,6 +262,7 @@ public class LordOfTheFliesPlayer : ModPlayer
             Player.whoAmI,
             StoredAmmoCount,
             IsInTrialMode,
+            IsJudgmentBladeMode,
             ChargeTimer,
             ChargingEnergy).Send(toWho, fromWho);
     }

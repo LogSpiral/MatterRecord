@@ -104,7 +104,8 @@ namespace MatterRecord.Contents.LordOfTheFlies
 
         public override bool ModifyItemDraw(ref PlayerDrawSet drawInfo, ref DrawData drawData, ref DrawData? coloredDrawData, ref DrawData? glowMaskDrawData)
         {
-            if (drawInfo.drawPlayer.ownedProjectileCounts[ModContent.ProjectileType<LTFLaser>()] > 0)
+            if (drawInfo.drawPlayer.GetModPlayer<LordOfTheFliesPlayer>().IsJudgmentBladeMode
+                || drawInfo.drawPlayer.ownedProjectileCounts[ModContent.ProjectileType<LTFLaser>()] > 0)
                 drawData.texture = ModAsset.JudgmentBlade.Value;
             return true;
         }
@@ -195,6 +196,8 @@ namespace MatterRecord.Contents.LordOfTheFlies
                             {
                                 // 无备弹长按右键 / 短按松开右键：退出审判模式
                                 mplr.IsInTrialMode = false;
+                                // 审判之剑是审判模式的子模式，退出审判模式时一并退出
+                                mplr.IsJudgmentBladeMode = false;
                                 if (Main.netMode == NetmodeID.MultiplayerClient && Main.myPlayer == player.whoAmI)
                                     mplr.SyncPlayer(-1, player.whoAmI, false);
                                 SoundEngine.PlaySound(SwitchModeSoundEffect, player.Center);
@@ -235,46 +238,49 @@ namespace MatterRecord.Contents.LordOfTheFlies
             if (player.altFunctionUse == 0)
             {
                 // 左键：非审判模式普通射击；审判模式点击发射普通审判弹（长按右键蓄力发射湮灭弹）
-                if (player.itemTime == player.itemTimeMax - 1)
+                bool inBladeMode = mplr.IsInTrialMode && mplr.IsJudgmentBladeMode;
+
+                // 审判模式下 ↑+左键：进入审判之剑子模式。
+                // 进入的这次点击只负责切换模式、不生成光束；光束要在之后长按左键才会生成
+                // （长按判定在 LordOfTheFliesPlayer.PreUpdate：蝇王不是全自动武器，单击结束后 UseStyle 就不再被调用）
+                if (!inBladeMode && mplr.IsInTrialMode && player.controlUp
+                    && LordOfTheFliesProgression.Tier8_JudgmentBlade
+                    && player.itemTime == player.itemTimeMax - 1 && player.whoAmI == Main.myPlayer)
+                {
+                    mplr.IsJudgmentBladeMode = true;
+                    mplr.JudgmentBladeHoldTimer = 0;
+                    inBladeMode = true;
+                    // 进入审判之剑子模式，沿用进入审判模式的音效
+                    SoundEngine.PlaySound(SwitchModeSoundEffect, player.Center);
+                    if (Main.netMode == NetmodeID.MultiplayerClient)
+                        mplr.SyncPlayer(-1, player.whoAmI, false);
+                }
+
+                if (player.itemTime == player.itemTimeMax - 1 && !inBladeMode)
                 {
                     // 立即发射
                     if (player.whoAmI == Main.myPlayer)
                     {
-                        if (player.controlUp && mplr.IsInTrialMode && player.ownedProjectileCounts[ModContent.ProjectileType<LTFLaser>()] == 0)
-                        {
-                            Projectile.NewProjectile(
-                                player.GetSource_ItemUse(Item),
-                                player.Center,
-                                default,
-                                ModContent.ProjectileType<LTFLaser>(),
-                                player.GetWeaponDamage(Item),
-                                player.GetWeaponKnockback(Item),
-                                player.whoAmI
-                             );
-                        }
-                        else
-                        {
-                            int Damage = player.GetWeaponDamage(Item);
-                            float KnockBack = Item.knockBack;
-                            int usedAmmoItemId = 0;
-                            int projToShoot = Item.shoot;
-                            float speed = Item.shootSpeed;
-                            int damage = Item.damage;
-                            bool canShoot = true;
-                            player.PickAmmo(Item, ref projToShoot, ref speed, ref canShoot, ref Damage, ref KnockBack, out usedAmmoItemId);
+                        int Damage = player.GetWeaponDamage(Item);
+                        float KnockBack = Item.knockBack;
+                        int usedAmmoItemId = 0;
+                        int projToShoot = Item.shoot;
+                        float speed = Item.shootSpeed;
+                        int damage = Item.damage;
+                        bool canShoot = true;
+                        player.PickAmmo(Item, ref projToShoot, ref speed, ref canShoot, ref Damage, ref KnockBack, out usedAmmoItemId);
 
-                            Vector2 center = player.RotatedRelativePoint(player.MountedCenter) + new Vector2(0, -6);
-                            ManualShoot(
-                                player,
-                                (EntitySource_ItemUse_WithAmmo)player.GetSource_ItemUse_WithPotentialAmmo(Item, usedAmmoItemId),
-                                center,
-                                (Main.MouseWorld - center).SafeNormalize(default) * speed,
-                                projToShoot,
-                                Damage,
-                                KnockBack
-                                );
-                            _chargeTimer = 0;
-                        }
+                        Vector2 center = player.RotatedRelativePoint(player.MountedCenter) + new Vector2(0, -6);
+                        ManualShoot(
+                            player,
+                            (EntitySource_ItemUse_WithAmmo)player.GetSource_ItemUse_WithPotentialAmmo(Item, usedAmmoItemId),
+                            center,
+                            (Main.MouseWorld - center).SafeNormalize(default) * speed,
+                            projToShoot,
+                            Damage,
+                            KnockBack
+                            );
+                        _chargeTimer = 0;
                     }
                 }
                 else
@@ -444,12 +450,9 @@ namespace MatterRecord.Contents.LordOfTheFlies
 
                     var proj = Projectile.NewProjectileDirect(source, position, velocity, type, damage, knockback, player.whoAmI);
                     proj.MaxUpdates *= 2;
-                    // 穿透 2 + 无视护甲（项3 进度锁）
+                    // 穿透 2（项3 进度锁）；穿甲统一由 GlobalProj 的 +20 给，这里不再单独设
                     if (LordOfTheFliesProgression.Tier3_Penetration)
-                    {
                         proj.penetrate = 2;
-                        proj.ArmorPenetration = 40; // 护甲穿透 40
-                    }
                     proj.usesIDStaticNPCImmunity = true;
                     proj.idStaticNPCHitCooldown = 4;
                     var gProj = proj.GetGlobalProjectile<LordOfTheFliesGlobalProj>();
@@ -484,12 +487,9 @@ namespace MatterRecord.Contents.LordOfTheFlies
 
                     var proj = Projectile.NewProjectileDirect(source, position, velocity, type, damage, knockback, player.whoAmI);
                     proj.MaxUpdates *= 2;
-                    // 穿透 2 + 无视护甲（项3 进度锁）
+                    // 穿透 2（项3 进度锁）；穿甲统一由 GlobalProj 的 +20 给，这里不再单独设
                     if (LordOfTheFliesProgression.Tier3_Penetration)
-                    {
                         proj.penetrate = 2;
-                        proj.ArmorPenetration = 40;
-                    }
                     proj.usesIDStaticNPCImmunity = true;
                     proj.idStaticNPCHitCooldown = 4;
                     var gProj = proj.GetGlobalProjectile<LordOfTheFliesGlobalProj>();
@@ -574,8 +574,9 @@ namespace MatterRecord.Contents.LordOfTheFlies
 
             int summonType = ModContent.ProjectileType<BeelzebubSummon>();
 
-            // ---- 不手持蝇王：如果没有别西卜则生成 ----
-            if (player.HeldItem.type != Type)
+            // ---- 不手持蝇王：只有放在快捷栏（0~9 格）里才召唤别西卜 ----
+            // 放在背包其它格子里视为玩家主动关闭协助，方便自由选择
+            if (player.HeldItem.type != Type && IsInHotbar(player))
             {
                 bool hasSummon = false;
                 for (int i = 0; i < Main.maxProjectiles; i++)
@@ -610,6 +611,20 @@ namespace MatterRecord.Contents.LordOfTheFlies
         }
 
 
+
+        /// <summary>
+        /// 蝇王是否放在快捷栏（0~9 格）里。
+        /// 只有放快捷栏才召唤别西卜，放背包其它格子视为关闭协助，让玩家自由选择。
+        /// </summary>
+        public static bool IsInHotbar(Player player)
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                if (player.inventory[i].type == ModContent.ItemType<LordOfTheFlies>())
+                    return true;
+            }
+            return false;
+        }
 
         public override bool PreDrawTooltip(ReadOnlyCollection<TooltipLine> lines, ref int x, ref int y)
         {

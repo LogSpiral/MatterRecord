@@ -13,7 +13,8 @@ public class AnnihilationBullet : ModProjectile
         Projectile.width = 6;
         Projectile.scale = 1f;
         Projectile.height = 6;
-        Projectile.tileCollide = true;
+        // 湮灭弹默认可穿墙（项9 不再负责穿墙，改为伤害加成）
+        Projectile.tileCollide = false;
         Projectile.friendly = true;
         Projectile.DamageType = DamageClass.Ranged;
         Projectile.timeLeft = 180;
@@ -25,9 +26,12 @@ public class AnnihilationBullet : ModProjectile
     public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
     {
         // 因为湮灭弹固定源自于审判模式所以固定有暴击双倍，这里平衡回来就得 / 40
-        // 额外生命值伤害受项9进度锁控制
         if (LordOfTheFliesProgression.Tier9_AnnihilationLifePercent)
+        {
+            // 额外生命值伤害 + 最终伤害提升 20%（项9 进度锁）
             modifiers.FlatBonusDamage += target.lifeMax / 40;
+            modifiers.FinalDamage *= 1.2f;
+        }
         base.ModifyHitNPC(target, ref modifiers);
     }
 
@@ -44,26 +48,6 @@ public class AnnihilationBullet : ModProjectile
                 Main.rand.NextFloat(0, 1.5f)).noGravity = true;
         }
         base.OnHitNPC(target, hit, damageDone);
-    }
-
-    public override bool OnTileCollide(Vector2 oldVelocity)
-    {
-        // 项9 解锁前湮灭弹不可穿墙，撞墙即消失
-        if (!LordOfTheFliesProgression.Tier9_AnnihilationLifePercent)
-            return true;
-
-        Projectile.velocity = oldVelocity;
-        Collision.HitTiles(Projectile.position, Projectile.velocity * .25f, Projectile.width, Projectile.height);
-        for (int n = 0; n < 3; n++)
-        {
-            Dust.NewDustPerfect(Projectile.Center,
-                MyDustId.GreenBubble,
-                Projectile.velocity * .25f + Main.rand.NextVector2Unit() * Main.rand.NextFloat(0, 4f),
-                0,
-                Color.White,
-                Main.rand.NextFloat(0, 1.5f)).noGravity = true;
-        }
-        return false;
     }
 
     public override void AI()

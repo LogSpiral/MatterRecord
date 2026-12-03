@@ -1,5 +1,6 @@
 ﻿using MatterRecord.Contents.Eraser;
 using Microsoft.Xna.Framework;
+using System;
 using System.IO;
 using Terraria.Audio;
 using Terraria.DataStructures;
@@ -31,7 +32,7 @@ namespace MatterRecord.Contents.LordOfTheFlies
             if (IsFromTrialMode)
             {
                 modifiers.SetCrit();
-                // 无视 20 护甲（项3 进度锁）
+                // 无视 20 护甲（项3 进度锁）：所有审判模式弹幕统一 20，不再在生成处单独设穿甲
                 if (LordOfTheFliesProgression.Tier3_Penetration)
                     modifiers.ArmorPenetration += 20;
             }
@@ -77,93 +78,33 @@ namespace MatterRecord.Contents.LordOfTheFlies
             }
 
             // ---- 审判模式普通子弹爆炸（非湮灭弹，项10 进度锁） ----
-            if (LordOfTheFliesProgression.Tier10_Explosion && IsFromTrialMode && projectile.type != ModContent.ProjectileType<AnnihilationBullet>())
+            // 伤害交给爆炸弹幕按标准流程结算（受防御、iframes 影响，每个敌怪只炸一次），
+            // 不再手动遍历 NPC 构造 HitInfo 调 StrikeNPCDirect。
+            if (LordOfTheFliesProgression.Tier10_Explosion
+                && IsFromTrialMode
+                && projectile.type != ModContent.ProjectileType<AnnihilationBullet>()
+                && Main.rand.NextFloat() < 0.3f // 30% 概率
+                && Main.myPlayer == projectile.owner)
             {
-                if (Main.rand.NextFloat() < 0.3f) // 30% 概率
+                int index = Projectile.NewProjectile(
+                    projectile.GetSource_FromThis(),
+                    projectile.Center,
+                    Vector2.Zero,
+                    ModContent.ProjectileType<LordOfTheFliesExplosion>(),
+                    Math.Max(1, (int)(damageDone * .5f)),
+                    0f, // 无击退，防止傀儡被炸飞
+                    projectile.owner,
+                    (float)LordOfTheFliesExplosion.DefaultRadius); // ai[0] = 爆炸半径
+
+                if (index >= 0 && index < Main.maxProjectiles)
                 {
-                    float explosionRadius = 120f;
-                    float explosionDamage = damageDone * 0.5f;
-
-                    Player owner = Main.player[projectile.owner];
-                    if (owner != null && owner.active)
-                    {
-                        for (int i = 0; i < Main.maxNPCs; i++)
-                        {
-                            NPC npc = Main.npc[i];
-                            if (!npc.active || npc.friendly || npc.dontTakeDamage)
-                                continue;
-
-                            float distance = Vector2.Distance(npc.Center, projectile.Center);
-                            if (distance <= explosionRadius)
-                            {
-                                // 距离衰减：边缘伤害为 50%
-                                float damageMultiplier = 1f - (distance / explosionRadius) * 0.5f;
-                                int finalDamage = (int)(explosionDamage * damageMultiplier);
-                                if (finalDamage < 1) finalDamage = 1;
-
-                                // 构造 HitInfo，击退设为 0
-                                NPC.HitInfo explosionHit = new NPC.HitInfo
-                                {
-                                    Damage = finalDamage,
-                                    Knockback = 0f, // 无击退，防止傀儡被炸飞
-                                    Crit = false,
-                                    HitDirection = (npc.Center.X > projectile.Center.X) ? 1 : -1,
-                                    DamageType = DamageClass.Ranged // 确保伤害类型正确
-                                };
-
-                                // 直接对 NPC 造成伤害，并计入玩家统计
-                                owner.StrikeNPCDirect(npc, explosionHit);
-                            }
-                        }
-                    }
-
-                    // ---- 视觉特效（仅客户端） ----
-                    if (Main.netMode != NetmodeID.Server)
-                    {
-                        for (int i = 0; i < 30; i++)
-                        {
-                            Vector2 velocity = Main.rand.NextVector2Unit() * Main.rand.NextFloat(2f, 10f);
-                            Dust dust = Dust.NewDustPerfect(
-                                projectile.Center + Main.rand.NextVector2Unit() * 20f,
-                                DustID.Torch,
-                                velocity,
-                                0,
-                                Color.OrangeRed,
-                                Main.rand.NextFloat(1f, 2.5f)
-                            );
-                            dust.noGravity = true;
-                        }
-                        for (int i = 0; i < 15; i++)
-                        {
-                            Vector2 velocity = Main.rand.NextVector2Unit() * Main.rand.NextFloat(1f, 5f);
-                            Dust dust = Dust.NewDustPerfect(
-                                projectile.Center + Main.rand.NextVector2Unit() * 30f,
-                                DustID.Smoke,
-                                velocity,
-                                0,
-                                Color.Gray,
-                                Main.rand.NextFloat(1.5f, 3f)
-                            );
-                            dust.noGravity = true;
-                        }
-                        for (int i = 0; i < 8; i++)
-                        {
-                            Vector2 velocity = Main.rand.NextVector2Unit() * Main.rand.NextFloat(1f, 3f);
-                            Dust dust = Dust.NewDustPerfect(
-                                projectile.Center + Main.rand.NextVector2Unit() * 10f,
-                                DustID.GoldFlame,
-                                velocity,
-                                0,
-                                Color.White,
-                                Main.rand.NextFloat(1f, 2f)
-                            );
-                            dust.noGravity = true;
-                        }
-                    }
-
-                    // 播放音效
-                    SoundEngine.PlaySound(SoundID.Item14, projectile.Center);
+                    // 爆炸不吃子弹暴击率，固定非暴击
+                    Main.projectile[index].CritChance = 0;
+                    if (Main.netMode == NetmodeID.MultiplayerClient)
+                        NetMessage.SendData(MessageID.SyncProjectile, number: index);
                 }
+
+                SoundEngine.PlaySound(SoundID.Item14, projectile.Center);
             }
 
             // ---- 融合幽灵子弹 ----
@@ -190,8 +131,8 @@ namespace MatterRecord.Contents.LordOfTheFlies
                 SecondaryAmmoType = 0;
             }
 
-            // ---- 蝇王暴击额外伤害 ----
-            if (IsFromLOF)
+            // ---- 蝇王暴击额外伤害（审判之剑自带固定伤害，不参与这套暴击结算） ----
+            if (IsFromLOF && projectile.type != ModContent.ProjectileType<LTFLaser>())
             {
                 var owner = Main.player[projectile.owner];
                 if (hit.Crit)
@@ -200,8 +141,9 @@ namespace MatterRecord.Contents.LordOfTheFlies
                     var critChance = owner.GetTotalCritChance(DamageClass.Ranged) * 0.01f;
                     critChance = MathHelper.Clamp(critChance, 0, 1);
                     // 基础 +5 始终生效；生命值百分比部分受项5进度锁控制
+                    // 系数按「小数暴击率」标定：0.005 表示满暴击(100%)时附加 0.5% 最大生命，30% 暴击时 0.15%
                     float lifePercentBonus = LordOfTheFliesProgression.Tier5_CritLifePercent
-                        ? target.lifeMax * critChance * 0.0005f
+                        ? target.lifeMax * critChance * 0.005f
                         : 0f;
                     var dmg = rangedModifier.ApplyTo(Main.DamageVar(lifePercentBonus + 5, owner.luck));
                     NPC.HitInfo info = hit;
@@ -218,7 +160,7 @@ namespace MatterRecord.Contents.LordOfTheFlies
                 var critChance = owner.GetTotalCritChance(DamageClass.Ranged) * 0.01f;
                 critChance = MathHelper.Clamp(critChance, 0, 1);
                 float lifePercentBonus = LordOfTheFliesProgression.Tier5_CritLifePercent
-                    ? target.lifeMax * critChance * 0.0005f
+                    ? target.lifeMax * critChance * 0.005f
                     : 0f;
                 var dmg = rangedModifier.ApplyTo(Main.DamageVar(lifePercentBonus + 5, owner.luck));
                 NPC.HitInfo info = hit;

@@ -236,12 +236,12 @@ LordOfTheFlies: {
 	Tier1_DefenseOnHit: 命中时提高防御，该防御视为护甲属性
 	Tier2_AnnihilationBullet: 背包内右键消耗全部源质装填湮灭弹，可在审判模式下长按右键消耗源质发射
 	Tier3_Penetration: 审判模式下子弹可穿透敌人，并且无视20护甲
-	Tier4_Beelzebub: 放置在物品栏不使用时，别西卜会协助战斗
+	Tier4_Beelzebub: 放置在快捷栏不使用时，别西卜会协助战斗
 	Tier5_CritLifePercent: 暴击时的额外伤害附加敌怪生命值百分比
 	Tier6_AttackSpeed: 攻速也会随护甲属性提升
-	Tier7_Teleport: 双击up可消耗50源质传送至鼠标位置（未实现）
-	Tier8_JudgmentBlade: 审判模式下按住up+左键变为审判之刃，长按消耗源质发射审判之光（未实现）
-	Tier9_AnnihilationLifePercent: 湮灭弹额外造成敌怪5%生命值伤害，可穿透墙壁
+	Tier7_Teleport: 双击up可消耗50源质传送至鼠标位置
+	Tier8_JudgmentBlade: 审判模式下按住up+左键转为审判之剑，长按左键可发射审判之光
+	Tier9_AnnihilationLifePercent: 湮灭弹额外造成敌怪5%生命值伤害，伤害提升20%
 	Tier10_Explosion: 审判模式下发射子弹10%概率发生爆炸
 	Tier11_Homing: 别西卜协助战斗时，你的弹药获得追踪效果
 	Tier12_SourceFull: 如果源质充盈，发射弹药时自动消耗源质强化弹药

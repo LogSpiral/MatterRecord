@@ -219,18 +219,18 @@ LordOfTheFlies: {
 		[c/FFAF00:Record of Events]
 		'''
 	Clatter: Clatter
-	NoEnoughEnergy: No Enough Energy
+	NoEnoughEnergy: Not enough Essence
 	ShiftHint: Hold Shift to view growth effects
 	ProgressionTitle: Lord of the Flies enhancement progress [{0}/14]
 	Tier1_DefenseOnHit: Hitting boosts Defense, which counts as armor stat
 	Tier2_AnnihilationBullet: Right-click in inventory to spend all Essence loading an Annihilation Round; hold right-click in Trial Mode to spend Essence and fire it
 	Tier3_Penetration: In Trial Mode bullets pierce enemies and ignore 20 armor
-	Tier4_Beelzebub: Beelzebub fights alongside you while the item stays idle in inventory
+	Tier4_Beelzebub: Beelzebub fights alongside you while the item stays idle in the hotbar
 	Tier5_CritLifePercent: Crit bonus damage also scales with enemy max HP percentage
 	Tier6_AttackSpeed: Attack speed also scales with your armor stat
-	Tier7_Teleport: Double-tap UP to spend 50 Essence and teleport to the cursor (unimplemented)
-	Tier8_JudgmentBlade: In Trial Mode hold UP + Left-click to transform into the Judgment Blade; hold to fire Judgment Light consuming Essence (unimplemented)
-	Tier9_AnnihilationLifePercent: Annihilation Rounds deal extra 5% of the enemy's max HP and pierce walls
+	Tier7_Teleport: Double-tap UP to spend 50 Essence and teleport to the cursor
+	Tier8_JudgmentBlade: In Trial Mode, hold UP + Left-click to switch to the Judgment Blade; hold Left-click to fire Judgment Light
+	Tier9_AnnihilationLifePercent: Annihilation Rounds deal extra 5% of the enemy's max HP and 20% more damage
 	Tier10_Explosion: 10% chance for shots in Trial Mode to explode
 	Tier11_Homing: While Beelzebub assists, your ammo homes onto enemies
 	Tier12_SourceFull: When Essence is full, shots auto-spend Essence to empower ammo

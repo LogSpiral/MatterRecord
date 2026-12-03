@@ -124,7 +124,8 @@ namespace MatterRecord.Contents.LordOfTheFlies
                 return;
             }
 
-            if (owner.HeldItem.type == ModContent.ItemType<LordOfTheFlies>())
+            // 手持蝇王、或蝇王不在快捷栏里（玩家把武器挪走了）时移除别西卜
+            if (owner.HeldItem.type == ModContent.ItemType<LordOfTheFlies>() || !LordOfTheFlies.IsInHotbar(owner))
             {
                 Projectile.Kill();
                 return;
@@ -307,11 +308,9 @@ namespace MatterRecord.Contents.LordOfTheFlies
                                 mplr.ChargingEnergy -= 5;
                                 if (mplr.ChargingEnergy < 0) mplr.ChargingEnergy = 0;
                                 mplr.SourceRecoveryPauseTimer = 30;
+                                // 穿透 2；穿甲统一由 GlobalProj 的 +20 给（项3）
                                 if (LordOfTheFliesProgression.Tier3_Penetration)
-                                {
                                     p.penetrate = 2;
-                                    p.ArmorPenetration = 40;
-                                }
                                 g.IsFromTrialMode = true;
                             }
 

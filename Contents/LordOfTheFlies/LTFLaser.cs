@@ -39,6 +39,9 @@ public class LTFLaser : ModProjectile
 
     public LordOfTheFliesPlayer LTFPlayer => Owner.GetModPlayer<LordOfTheFliesPlayer>();
 
+    /// <summary>审判之剑命中时按敌人最大生命值附加的百分比。</summary>
+    public const float LifePercentBonus = 0.002f;
+
     public override void SetDefaults()
     {
         Projectile.width = Projectile.height = 1;
@@ -51,6 +54,16 @@ public class LTFLaser : ModProjectile
         Projectile.ignoreWater = true;
         Projectile.penetrate = -1;
     }
+    public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
+    {
+        // 伤害 = 生成时定好的 (蝇王伤害 + 子弹伤害) / 4，这里再附加敌人最大生命的 0.2%
+        modifiers.FlatBonusDamage += target.lifeMax * LifePercentBonus;
+        // 审判模式的 +20 穿甲（项3）同样作用于审判之剑；本弹幕不设 IsFromTrialMode（那会强制暴击），所以这里单独补
+        if (LordOfTheFliesProgression.Tier3_Penetration)
+            modifiers.ArmorPenetration += 20;
+        base.ModifyHitNPC(target, ref modifiers);
+    }
+
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
         if (State != LaserState.Charged) return false;
@@ -130,7 +143,8 @@ public class LTFLaser : ModProjectile
                         Dust.NewDustPerfect(position, DustID.TerraBlade, Main.rand.NextVector2Unit() * 4 - unit * Main.rand.NextFloat(48));
                     if (Distance != 2400 && Timer % 5 == 0)
                         Dust.NewDustPerfect(position + unit * Distance, DustID.TerraBlade, Main.rand.NextVector2Unit() * Main.rand.NextFloat(8));
-                    if (LTFPlayer.ChargingEnergy <= 0 || !Owner.controlUseItem || !Owner.controlUp)
+                    // 收束条件：源质耗尽 / 松开左键 / 退出审判之剑子模式（右键退出审判模式或切走武器）
+                    if (LTFPlayer.ChargingEnergy <= 0 || !Owner.controlUseItem || !LTFPlayer.IsJudgmentBladeMode)
                     {
                         SoundEngine.PlaySound(SoundID.Item94, Projectile.Center);
                         State = LaserState.Decay;

@@ -22,7 +22,7 @@ public static class LordOfTheFliesProgression
     public static bool Tier7_Teleport => NPC.downedQueenSlime;
     /// <summary>8 审判之刃 —— 任意机械 Boss</summary>
     public static bool Tier8_JudgmentBlade => NPC.downedMechBossAny;
-    /// <summary>9 湮灭弹额外生命值 + 穿墙 —— 世花</summary>
+    /// <summary>9 湮灭弹额外生命值 + 伤害提升20% —— 世花</summary>
     public static bool Tier9_AnnihilationLifePercent => NPC.downedPlantBoss;
     /// <summary>10 审判模式 10% 爆炸 —— 石巨人</summary>
     public static bool Tier10_Explosion => NPC.downedGolemBoss;
