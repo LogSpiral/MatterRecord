@@ -100,6 +100,7 @@ public class EternalWinePlayer : ModPlayer
             Vector2 cen = Player.Center + Player.gfxOffY * Vector2.UnitY - Main.screenPosition - new Vector2(16, Player.gravDir > 0 ? 128 : -96);
             var direction = Player.gravDir < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None;
             //var direction = SpriteEffects.None;
+            // ignorePlayerRotation：这两个 UI 是屏幕空间的，玩家翻跟头时不该跟着转
             drawInfo.DrawDataCache.Add(
                 new DrawData(
                     ModAsset.LifeRegenStagnant_Recover.Value,
@@ -109,7 +110,10 @@ public class EternalWinePlayer : ModPlayer
                     0,
                     new Vector2(),
                     1f,
-                    direction));
+                    direction)
+                {
+                    ignorePlayerRotation = true
+                });
 
             drawInfo.DrawDataCache.Add(
                 new DrawData(
@@ -120,7 +124,10 @@ public class EternalWinePlayer : ModPlayer
                     0,
                     new Vector2(),
                     1f,
-                    direction));
+                    direction)
+                {
+                    ignorePlayerRotation = true
+                });
             string text = $"{Language.GetTextValue("Mods.MatterRecord.Items.EternalWine.LifeDebt")}{_lifeDebt}/{_lifeDebtMax}";
             var state = Main.graphics.GraphicsDevice.RasterizerState;
             Main.graphics.GraphicsDevice.RasterizerState = RasterizerState.CullNone;

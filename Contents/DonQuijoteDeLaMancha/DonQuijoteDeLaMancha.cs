@@ -1,4 +1,4 @@
-using MatterRecord.Contents.DonQuijoteDeLaMancha.Core;
+﻿using MatterRecord.Contents.DonQuijoteDeLaMancha.Core;
 using MatterRecord.Contents.DonQuijoteDeLaMancha.Core.BuiltInGroups;
 using MatterRecord.Contents.DonQuijoteDeLaMancha.Core.MeleeCore;
 using MatterRecord.Contents.Recorder;
@@ -109,9 +109,9 @@ public class DonQuijoteDeLaMancha : MeleeSequenceItem<DonQuijoteDeLaManchaProj>,
         if (!DonQuijoteProgression.Tier5_ComboSystem)
             return;
 
-        // 背包里有堂吉诃德，连击加成就对任意近战武器生效（不只是堂吉诃德自己）
+        // 快捷栏里有堂吉诃德，连击加成就对任意近战武器生效（不只是堂吉诃德自己）；放背包其它格子视为关闭
         var mplr = player.GetModPlayer<DonQuijoteDeLaManchaPlayer>();
-        if (!mplr.HasDonQuijoteInInventory)
+        if (!mplr.HasDonQuijoteInHotbar)
             return;
 
         scale *= mplr.ComboSizeMultiplier;

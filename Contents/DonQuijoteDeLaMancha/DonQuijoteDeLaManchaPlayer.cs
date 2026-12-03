@@ -1,4 +1,4 @@
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using System;
@@ -44,9 +44,22 @@ public class DonQuijoteDeLaManchaPlayer : ModPlayer
     public float ComboSizeMultiplier => Math.Min(2f, 1f + ComboCount * 0.05f);
 
     /// <summary>
-    /// 背包（0..57 格）里是否有堂吉诃德。连击系统的「持有凭证」，每次需要时现扫一遍。
+    /// 堂吉诃德是否放在快捷栏（0~9 格）里。连击系统的「持有凭证」，每次需要时现扫一遍。
+    /// <para>只认快捷栏：放在背包其它格子里视为玩家主动关闭连击加成，和蝇王的别西卜同一套开关思路。</para>
     /// </summary>
-    public bool HasDonQuijoteInInventory => Player.HasItem(ModContent.ItemType<DonQuijoteDeLaMancha>());
+    public bool HasDonQuijoteInHotbar
+    {
+        get
+        {
+            int type = ModContent.ItemType<DonQuijoteDeLaMancha>();
+            for (int i = 0; i < 10; i++)
+            {
+                if (Player.inventory[i].type == type)
+                    return true;
+            }
+            return false;
+        }
+    }
 
 
     // ---- UI 纹理 ----
@@ -85,6 +98,9 @@ public class DonQuijoteDeLaManchaPlayer : ModPlayer
 
         // 进度锁5：未解锁则无法获得连击
         if (!DonQuijoteProgression.Tier5_ComboSystem) return false;
+
+        // 堂吉诃德不在快捷栏 = 玩家主动关闭连击
+        if (!HasDonQuijoteInHotbar) return false;
 
         ComboTimer = 300;
 
@@ -223,6 +239,17 @@ public class DonQuijoteDeLaManchaPlayer : ModPlayer
         // 连击超时衰减（只有在连击系统解锁时才有效）
         if (DonQuijoteProgression.Tier5_ComboSystem)
         {
+            // 堂吉诃德不在快捷栏 = 玩家主动关闭连击：直接清零，不留衰减缓冲
+            if (Player.whoAmI == Main.myPlayer && !HasDonQuijoteInHotbar && ComboCount > 0)
+            {
+                ComboCount = 0;
+                ComboTimer = 0;
+                ComboCooldown = 0;
+                _comboDisplayValue = 0;
+                _comboAnimating = false;
+                SendSyncAI();
+            }
+
             // 计时/衰减只在 owner（本地玩家）端运行：其它端连击值由 AISync 同步包驱动，不做本地衰减
             //（否则队友/服务器端会自行把同步来的连击值衰减/清零，造成挥砍尺寸不同步）
             if (Player.whoAmI == Main.myPlayer)
@@ -300,7 +327,7 @@ public class DonQuijoteDeLaManchaPlayer : ModPlayer
         }
 
         // ---- 连击增益（阈值奖励） ----
-        if (DonQuijoteProgression.Tier5_ComboSystem)
+        if (DonQuijoteProgression.Tier5_ComboSystem && HasDonQuijoteInHotbar)
         {
             // 5级：Debuff缩短在PreUpdateBuffs中
             // 10级：暴击率增加 连击数 * 1%
@@ -385,7 +412,7 @@ public class DonQuijoteDeLaManchaPlayer : ModPlayer
         }
     }
 
-    // ---- 背包内有堂吉诃德时，任意近战武器直接命中敌怪也能叠连击 ----
+    // ---- 快捷栏内有堂吉诃德时，任意近战武器直接命中敌怪也能叠连击 ----
     // 纯挥砍的武器不会走堂吉诃德那套弹幕，只会在 OnHitNPCWithItem 出现；
     // 手持堂吉诃德时它自己会叠，这里跳过避免重复
     public override void OnHitNPCWithItem(Item item, NPC target, NPC.HitInfo hit, int damageDone)
@@ -394,7 +421,7 @@ public class DonQuijoteDeLaManchaPlayer : ModPlayer
             return;
         if (item.type == ModContent.ItemType<DonQuijoteDeLaMancha>())
             return;
-        if (!HasDonQuijoteInInventory)
+        if (!HasDonQuijoteInHotbar)
             return;
 
         // 一次挥砍命中多个敌怪时，ComboCooldown 会挡掉后续的重复累加
@@ -486,7 +513,9 @@ public class DonQuijoteDeLaManchaPlayer : ModPlayer
         {
             Vector2 cen = Player.Center + Player.gfxOffY * Vector2.UnitY - Main.screenPosition - new Vector2(16, Player.gravDir < 0 ? -128 : 160);
             var direction = Player.gravDir < 0 ? SpriteEffects.FlipVertically : SpriteEffects.None;
-            drawInfo.DrawDataCache.Add(new DrawData(ModAsset.DashCooldown_Recover.Value, cen, null, Color.White, 0, new Vector2(), 1f, direction));
+            // ignorePlayerRotation：投掷长枪的翻跟头会旋转整包 DrawData（DrawPlayer_TransformDrawData），
+            // 这两个 UI 是屏幕空间的，不该跟着玩家转
+            drawInfo.DrawDataCache.Add(new DrawData(ModAsset.DashCooldown_Recover.Value, cen, null, Color.White, 0, new Vector2(), 1f, direction) { ignorePlayerRotation = true });
 
             drawInfo.DrawDataCache.Add(
                 new DrawData(
@@ -497,7 +526,7 @@ public class DonQuijoteDeLaManchaPlayer : ModPlayer
                     0,
                     new Vector2(),
                     1f,
-                    direction));
+                    direction) { ignorePlayerRotation = true });
             string text = Language.GetTextValue("Mods.MatterRecord.Items.DonQuijoteDeLaMancha.DashCooldown") + $"{DashCoolDown / 60f:0.0}/{DashCoolDownMax / 60f:0.0}";
             var state = Main.graphics.GraphicsDevice.RasterizerState;
             Main.graphics.GraphicsDevice.RasterizerState = RasterizerState.CullNone;
@@ -566,7 +595,10 @@ public class DonQuijoteDeLaManchaPlayer : ModPlayer
                     uiScale,
                     SpriteEffects.None,
                     0f
-                ));
+                )
+                {
+                    ignorePlayerRotation = true
+                });
             }
 
             int oldTens = _comboOldDisplayValue / 10;
@@ -630,7 +662,10 @@ public class DonQuijoteDeLaManchaPlayer : ModPlayer
                 uiScale,
                 SpriteEffects.None,
                 0f
-            ));
+            )
+            {
+                ignorePlayerRotation = true
+            });
 
             float timeProgress = ComboTimer / 300f;
             int barHeight = 4;
@@ -648,7 +683,10 @@ public class DonQuijoteDeLaManchaPlayer : ModPlayer
                 new Vector2(barWidth, barHeightScaled),
                 SpriteEffects.None,
                 0f
-            ));
+            )
+            {
+                ignorePlayerRotation = true
+            });
         }
 
         base.ModifyDrawInfo(ref drawInfo);
