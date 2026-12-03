@@ -17,6 +17,18 @@ namespace MatterRecord.Contents.TheCountOfMonteCristo
         }
 
         /// <summary>
+        /// 装备期间标记装备状态，供 <see cref="MonteCristoPlayer"/> 判断。
+        /// <para>走 <see cref="UpdateAccessory"/> 而不是扫描 <c>Player.armor</c>，是为了让书签栏
+        /// 与其他模组的自定义饰品栏也能识别——那些槽位的物品不在 <c>Player.armor</c> 数组里。</para>
+        /// </summary>
+        /// <param name="player">装备该饰品的玩家。</param>
+        /// <param name="hideVisual">饰品是否被隐藏（本饰品无视觉表现，不使用）。</param>
+        public override void UpdateAccessory(Player player, bool hideVisual)
+        {
+            player.GetModPlayer<MonteCristoPlayer>().EquippedThisFrame = true;
+        }
+
+        /// <summary>
         /// 注册《基督山伯爵》的「事象记录」配方：书本 + 蜡烛 @ 书架。
         /// 蜡烛取原版普通蜡烛（<see cref="ItemID.Candle"/> = 105），
         /// 与其余事象记录物品保持同一范式（含配置开关条件、禁用拆解）。

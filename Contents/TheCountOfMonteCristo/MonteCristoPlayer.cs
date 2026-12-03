@@ -21,6 +21,12 @@ namespace MatterRecord.Contents.TheCountOfMonteCristo
         private bool hasDeathPosition = false;
         private bool hasMonteCristoEquippedCache = false;
 
+        /// <summary>
+        /// 本帧是否装备了《基督山伯爵》。由 <see cref="TheCountOfMonteCristo.UpdateAccessory"/> 置位、
+        /// <see cref="ResetEffects"/> 清零，因此不依赖饰品装在哪个槽位。
+        /// </summary>
+        public bool EquippedThisFrame;
+
         private bool _hopeBlockActive = false;
         private bool _playedTeleportSound = false;
         private bool _playedHopeSound = false;
@@ -104,27 +110,10 @@ namespace MatterRecord.Contents.TheCountOfMonteCristo
             return result;
         }
 
-        private bool HasMonteCristoEquipped()
-        {
-            int expectedType = ModContent.ItemType<TheCountOfMonteCristo>();
-            if (expectedType == 0) return false;
-            int extraSlots = Player.GetAmountOfExtraAccessorySlotsToShow();
-            int startIndex = 3;
-            int endIndex = startIndex + 5 + extraSlots;
-            for (int i = startIndex; i < endIndex; i++)
-            {
-                Item item = Player.armor[i];
-                if (item != null && !item.IsAir && item.type == expectedType)
-                    return true;
-            }
-            return false;
-        }
-
         public override void UpdateDead()
         {
             if (Player.whoAmI != Main.myPlayer) return;
 
-            hasMonteCristoEquippedCache = HasMonteCristoEquipped();
             if (!hasMonteCristoEquippedCache) return;
 
             if (Player.respawnTimer > 0 && Main.mouseRight && delayedRespawnFrames < MaxChargeFrames)
@@ -158,7 +147,7 @@ namespace MatterRecord.Contents.TheCountOfMonteCristo
             if (Player.whoAmI != Main.myPlayer) return;
 
             if (!Player.dead)
-                hasMonteCristoEquippedCache = HasMonteCristoEquipped();
+                hasMonteCristoEquippedCache = EquippedThisFrame;
 
             bool isDead = Player.dead;
             if (wasDead && !isDead && !hasGivenBuffThisDeath)
@@ -230,7 +219,6 @@ namespace MatterRecord.Contents.TheCountOfMonteCristo
             HasLastDeathPosition = true;
             // 兜底：即使 detour 因异常路径未走到，也要保证拾取累计从本次死亡重新开始
             NearbyPickedCoins = 0;
-            hasMonteCristoEquippedCache = HasMonteCristoEquipped();
             _playedTeleportSound = false;
             _playedHopeSound = false;
         }
@@ -247,7 +235,7 @@ namespace MatterRecord.Contents.TheCountOfMonteCristo
             // 离开并重进世界时一并清空钱币记录，避免把上一个世界的数据带过来
             LastDeathDroppedCoins = 0;
             NearbyPickedCoins = 0;
-            hasMonteCristoEquippedCache = HasMonteCristoEquipped();
+            hasMonteCristoEquippedCache = false;
             _playedTeleportSound = false;
             _playedHopeSound = false;
         }
@@ -390,6 +378,7 @@ namespace MatterRecord.Contents.TheCountOfMonteCristo
         public override void ResetEffects()
         {
             _hopeBlockActive = false;
+            EquippedThisFrame = false;
             base.ResetEffects();
         }
     }

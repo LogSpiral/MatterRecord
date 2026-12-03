@@ -41,6 +41,9 @@ public class Bookmark : ModItem
 
         // +5% 全职业伤害：沿用项目统一写法 GetDamage(DamageClass.Generic)，不采用已过时的 player.allDamage
         player.GetDamage(DamageClass.Generic) += 0.05f;
+
+        // 让 BookmarkSlot.IsEnabled 能在任意饰品栏（含其他模组的自定义栏）识别到书签
+        player.GetModPlayer<BookmarkPlayer>().BookmarkEquippedThisFrame = true;
     }
 
     /// <summary>
@@ -191,6 +194,29 @@ public class BookmarkPlayer : ModPlayer
     public bool EternalBookmarkUnlocked { get; set; }
 
     /// <summary>
+    /// 本帧是否在功能性饰品槽中装备了书签。由 <see cref="Bookmark.UpdateAccessory"/> 置位、
+    /// <see cref="ResetEffects"/> 清零，因此不依赖书签装在哪个槽位。
+    /// </summary>
+    public bool BookmarkEquippedThisFrame;
+
+    /// <summary>
+    /// 上一帧的装备状态。<see cref="BookmarkSlot.IsEnabled"/> 在 <c>UpdateEquips</c> 期间读取，
+    /// 而书签若装在其他模组的自定义饰品栏，其 <c>UpdateAccessory</c> 可能晚于本槽检查才执行，
+    /// 所以这里用上一帧的结果，避免检查顺序导致栏位永远不启用。
+    /// </summary>
+    public bool BookmarkEquippedLastFrame;
+
+    public override void ResetEffects()
+    {
+        BookmarkEquippedThisFrame = false;
+    }
+
+    public override void PostUpdate()
+    {
+        BookmarkEquippedLastFrame = BookmarkEquippedThisFrame;
+    }
+
+    /// <summary>
     /// 把解锁状态写入角色存档。
     /// 只在已解锁时写入 key，未解锁的玩家存档不会多出冗余字段。
     /// </summary>
@@ -258,29 +284,12 @@ public class BookmarkSlot : ModAccessorySlot
     }
 
     /// <summary>
-    /// 判断玩家是否已在功能性饰品槽中装备书签。
-    /// </summary>
-    /// <param name="player">待检查的玩家。</param>
-    /// <returns>已装备书签返回 true。</returns>
-    private static bool HasBookmarkEquipped(Player player)
-    {
-        // 功能性饰品槽是 3 .. 3+maxAccessoryIndex；13 起是幻化槽，故此处不从 13 开始遍历
-        int maxAccessoryIndex = 5 + player.extraAccessorySlots;
-        for (int i = 3; i < 3 + maxAccessoryIndex; i++)
-        {
-            if (player.armor[i].type == ModContent.ItemType<Bookmark>())
-                return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>
     /// 栏位是否启用：永久解锁（永恒书签）或临时装备书签，满足其一即可。
     /// 永久解锁是「或」而非「替换」关系——玩家解锁后仍可把书签当普通饰品佩戴吃加成。
     /// </summary>
     public override bool IsEnabled() =>
-        Player.GetModPlayer<BookmarkPlayer>().EternalBookmarkUnlocked || HasBookmarkEquipped(Player);
+        Player.GetModPlayer<BookmarkPlayer>().EternalBookmarkUnlocked
+        || Player.GetModPlayer<BookmarkPlayer>().BookmarkEquippedLastFrame;
 
     /// <summary>
     /// 未启用时的显示策略：栏位内仍留有物品时继续显示。
