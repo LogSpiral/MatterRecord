@@ -166,7 +166,8 @@ public class TianJianProjectile : ModProjectile
         bool firstFrame = Projectile.localAI[1] == 0f;
         Projectile.localAI[1] = 1f;
 
-        if (!firstFrame && (!player.channel || !player.controlUseItem))
+        // 松手只能由本人端判定：channel 不是同步字段，别的端那份是本地 ItemCheck 推出来的，会误判成松手
+        if (owner && !firstFrame && (!player.channel || !player.controlUseItem))
         {
             Projectile.ai[1] = PhaseGliding;
             Projectile.netUpdate = true;      // 把滑行的初速度一起同步出去
@@ -229,6 +230,12 @@ public class TianJianProjectile : ModProjectile
 
         player.velocity = Vector2.Zero;                      // 原版别再照速度推一次，否则一帧位移翻倍
         player.fallStart = (int)(player.position.Y / 16f);    // 免得穿地时攒出坠落伤害
+
+        // 玩家坐标原版只在控制位变化 / 每 420 帧保活时发一次，这里每帧整份改写坐标，
+        // 不自己补发的话队友端和服务器那份 player 副本都不会动（弹幕跟着 player.Center，也就一起卡住）。
+        // 客户端发出去由服务器改成 whoAmI 再转发；主机的 netMode 是 2，直接广播给其他客户端。
+        if (Main.netMode != NetmodeID.SinglePlayer)
+            NetMessage.SendData(MessageID.PlayerControls, -1, -1, null, player.whoAmI);
     }
 
     /// <summary>

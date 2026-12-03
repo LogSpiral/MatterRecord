@@ -3,7 +3,7 @@ using Terraria.DataStructures;
 namespace MatterRecord.Contents.WanJianGuiZong;
 
 /// <summary>
-/// 「天剑」化身的玩家侧表现：把人藏起来换成剑、飞行期间免击退并大幅减伤。
+/// 「天剑」化身的玩家侧表现：把人藏起来换成剑、飞行期间加 30 防并免击退。
 /// <para><see cref="Riding"/> 由 <see cref="TianJianProjectile"/> 每帧置位（弹幕 AI 跑在玩家更新之后），
 /// 这里在 <see cref="UpdateEquips"/> 里消费掉——和巨型陆龟壳同一套写法。</para>
 /// </summary>
@@ -17,8 +17,8 @@ public class TianJianPlayer : ModPlayer
     {
         if (Riding)
         {
-            // 90% 减伤 + 免疫击退。想改成完全无敌，把 endurance 换成 Player.immune = true 每帧刷即可
-            Player.endurance += 0.9f;
+            // +30 防御力 + 免疫击退。想改成完全无敌，把这一行换成 Player.immune = true 每帧刷即可
+            Player.statDefense += 30;
             Player.noKnockback = true;
             Player.mount?.Dismount(Player);
         }
