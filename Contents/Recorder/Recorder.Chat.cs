@@ -1,9 +1,13 @@
-﻿using MatterRecord.Contents.Recorder.Dialogue;
+using MatterRecord.Contents.Recorder.Dialogue;
 using MatterRecord.Contents.TheInterpretationOfDreams;
+using Microsoft.Xna.Framework;
+using System;
 using System.Collections.Generic;
 using Terraria.DataStructures;
+using Terraria.GameContent;
 using Terraria.Localization;
 using Terraria.ModLoader.IO;
+using Terraria.UI.Chat;
 using Terraria.Utilities;
 
 namespace MatterRecord.Contents.Recorder;
@@ -20,19 +24,24 @@ public partial class Recorder
         else
             chatResult = Dialogue(recordBook.RecordType.ToString() + "Unlocking");
         currentChat = "...";
+        currentChatIcon = -1;
         chatTimer = 0;
         Main.npcChatText = "...";
         RecorderSystem.StartUnlockAnimation(type);
         RecorderSystem.OnEndAnimation = delegate
         {
             currentChat = chatResult;
+            currentChatIcon = -1;
             chatTimer = 0;
         };
         return chatResult;
     }
 
     private static string currentChat;
+    /// <summary>当前闲聊对应的记录物品类型，-1 表示没有；句尾图标的 [i:] 标签由它生成。</summary>
+    private static int currentChatIcon = -1;
     private static int chatTimer;
+
     private static bool askForSlimeThisTime;
     private static bool askForSlimeTriggered;
     private static string cachedItemName;
@@ -49,28 +58,36 @@ public partial class Recorder
         {
             chatResult = DialogueWithArgs("FirstMeet.1", NPC.GivenName);
             currentChat = chatResult;
+            currentChatIcon = -1;
             return " ";
         }
         askForSlimeThisTime = !DreamWorld.UsedZoologistDream && !NPC.AnyNPCs(ModContent.NPCType<DreamSlime>()) && Main.rand.NextBool(10);
 
         #region 闲聊
-        WeightedRandom<string> chat = new();
-        chat.Add(DialogueWithArgs("StandardDialogue1", Main.LocalPlayer.name));
-        chat.Add(Dialogue("StandardDialogue2"));
-        chat.Add(Dialogue("StandardDialogue3"));
-        chat.Add(Dialogue("StandardDialogue4"));
+        WeightedRandom<(string text, int icon)> chat = new();
+        chat.Add((DialogueWithArgs("StandardDialogue1", Main.LocalPlayer.name), -1));
+        chat.Add((Dialogue("StandardDialogue2"), -1));
+        chat.Add((Dialogue("StandardDialogue3"), -1));
+        chat.Add((Dialogue("StandardDialogue4"), -1));
         #endregion
 
         #region 特殊物品闲聊
-        foreach (var item in Main.LocalPlayer.inventory)
+        // 主背包和装备栏都查：穿在身上的饰品也算“带着”这本记录
+        HashSet<ItemRecords> seenRecords = [];
+        Item[][] containers = [Main.LocalPlayer.inventory, Main.LocalPlayer.armor];
+        foreach (var container in containers)
         {
-            if (item.ModItem is IRecordBookItem { RecordType: not ItemRecords.Faust } recordBook
-                && recordBook.IsRecordUnlocked)
+            foreach (var item in container)
             {
-                if (recordBook.RecordType is ItemRecords.CompendiumOfMateriaMedica)
-                    chat.Add(DialogueWithArgs(recordBook.RecordType.ToString() + "Unlocked", Main.LocalPlayer.name));
-                else
-                    chat.Add(Dialogue(recordBook.RecordType.ToString() + "Unlocked"));
+                if (item.ModItem is not IRecordBookItem { RecordType: not ItemRecords.Faust } recordBook
+                    || !recordBook.IsRecordUnlocked
+                    || !seenRecords.Add(recordBook.RecordType))
+                    continue;
+
+                string text = recordBook.RecordType is ItemRecords.CompendiumOfMateriaMedica
+                    ? DialogueWithArgs(recordBook.RecordType.ToString() + "Unlocked", Main.LocalPlayer.name)
+                    : Dialogue(recordBook.RecordType.ToString() + "Unlocked");
+                chat.Add((text, item.type));
             }
         }
         #endregion
@@ -78,22 +95,22 @@ public partial class Recorder
         #region NPC相关闲聊
         int guideIndex = NPC.FindFirstNPC(NPCID.Guide);
         if (guideIndex != -1)
-            chat.Add(DialogueWithArgs("GuideDialogue", Main.npc[guideIndex].GivenName));
+            chat.Add((DialogueWithArgs("GuideDialogue", Main.npc[guideIndex].GivenName), -1));
 
         int anglerIndex = NPC.FindFirstNPC(NPCID.Angler);
         if (anglerIndex != -1)
-            chat.Add(DialogueWithArgs("AnglerDialogue", Main.npc[anglerIndex].GivenName));
+            chat.Add((DialogueWithArgs("AnglerDialogue", Main.npc[anglerIndex].GivenName), -1));
 
         int pirateIndex = NPC.FindFirstNPC(NPCID.Pirate);
         if (pirateIndex != -1 && anglerIndex != -1)
-            chat.Add(DialogueWithArgs("PirateDialogue", Main.npc[pirateIndex].GivenName, Main.npc[anglerIndex].GivenName));
+            chat.Add((DialogueWithArgs("PirateDialogue", Main.npc[pirateIndex].GivenName, Main.npc[anglerIndex].GivenName), -1));
 
         int princessIndex = NPC.FindFirstNPC(NPCID.Princess);
         if (princessIndex != -1)
-            chat.Add(DialogueWithArgs("PrincessDialogue", Main.npc[princessIndex].GivenName));
+            chat.Add((DialogueWithArgs("PrincessDialogue", Main.npc[princessIndex].GivenName), -1));
         #endregion
 
-        chatResult = chat.Get();
+        (chatResult, currentChatIcon) = chat.Get();
         currentChat = chatResult;
         return " ";
     }
@@ -188,11 +205,53 @@ public partial class Recorder
         {
             int length = currentChat.Length;
             if (chatTimer <= length)
-                Main.npcChatText = currentChat[..chatTimer];
+            {
+                string shown = currentChat[..chatTimer];
+                // 打字完成后才把记录图标补到句尾。
+                // 先按对话框宽度把文本排成行，再把最后一行压到放得下图标，
+                // 避免 WordwrapStringSmart 把 [i:] 标签从行尾切开、画成两个图标。
+                if (chatTimer >= length && currentChatIcon >= 0)
+                    shown = AppendIconToLastLine(shown, currentChatIcon);
+                Main.npcChatText = shown;
+            }
         }
         if (RecorderSystem.GetUnlockCount() > 0)
             button = this.GetLocalizedValue("Copy");
         button2 = GetSecondaryButtonText();
+    }
+
+    /// <summary>
+    /// 把记录图标的 [i:] 标签推到文本最后一行的最右侧。
+    /// <para>不改动原文：只测量最后一行的宽度，在末尾补空格把图标顶到右边，
+    /// 避免之前拼接 WordwrapStringSmart 分行结果导致的漏字。</para>
+    /// <para>如果最后一行连图标都放不下，就让图标另起一行并靠右。</para>
+    /// </summary>
+    private static string AppendIconToLastLine(string text, int iconType)
+    {
+        const int MaxWidth = 460;              // Main.PrepareCache 使用的对话宽度
+        const float IconWidth = 32f * 0.65f;   // ItemSnippet.GetStringLength
+        var font = FontAssets.MouseText.Value;
+        float spaceWidth = font.MeasureString(" ").X;
+
+        if (spaceWidth <= 0f)
+            return text + $" [i:{iconType}]";
+
+        var lines = Utils.WordwrapStringSmart(text, Color.White, font, MaxWidth, 20);
+        if (lines.Count == 0)
+            return text + $" [i:{iconType}]";
+
+        float lastWidth = ChatManager.GetStringSize(font, lines[^1].ToArray(), Vector2.One).X;
+        float available = MaxWidth - lastWidth - IconWidth;
+
+        // 同一行放不下图标：另起一行，靠右
+        if (available < spaceWidth)
+        {
+            int fill = (int)((MaxWidth - IconWidth) / spaceWidth);
+            return text + "\n" + new string(' ', Math.Max(0, fill)) + $"[i:{iconType}]";
+        }
+
+        int spaces = (int)(available / spaceWidth);
+        return text + new string(' ', spaces) + $"[i:{iconType}]";
     }
 
     private void OnSecondaryButtonClicked()
@@ -330,6 +389,7 @@ public partial class Recorder
     private void SetChatText(string content)
     {
         currentChat = content;
+        currentChatIcon = -1;
         chatTimer = 0;
         Main.npcChatText = " ";
     }

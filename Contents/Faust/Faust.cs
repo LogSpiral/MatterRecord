@@ -1,4 +1,4 @@
-﻿using MatterRecord.Contents.Rarities;
+using MatterRecord.Contents.Rarities;
 using MatterRecord.Contents.Recorder;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -8,6 +8,7 @@ using System.Collections.ObjectModel;
 using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.GameContent.Drawing;
+using Microsoft.Xna.Framework.Input;
 
 namespace MatterRecord.Contents.Faust;
 
@@ -226,10 +227,23 @@ public class Faust : ModItem, IRecordBookItem
     {
         if (!this.IsRecordUnlocked) return true;
 
-        List<TooltipLine> extraLines = [];
         Dictionary<string, RecordHintState> hints = RecorderPlayer.GetHintedKeysWithState();
         if (hints.Count == 0)
             return true;
+
+        List<TooltipLine> extraLines = [];
+
+        // 没按住 Shift 时只提示可展开，不铺开整张提示列表
+        if (!ShiftHeld)
+        {
+            extraLines.Add(new TooltipLine(Mod, "ShiftHint", this.GetLocalizedValue("ShiftHint"))
+            {
+                OverrideColor = Color.Gray
+            });
+
+            MiscMethods.DrawTagTooltips(lines, extraLines, x, y);
+            return true;
+        }
 
         extraLines.Add(new TooltipLine(Mod, "RecordHintList", this.GetLocalizedValue("HintList")));
 
@@ -272,4 +286,6 @@ public class Faust : ModItem, IRecordBookItem
         MiscMethods.DrawTagTooltips(lines, extraLines, x, y);
         return true;
     }
+
+    private static bool ShiftHeld => Main.keyState.IsKeyDown(Keys.LeftShift) || Main.keyState.IsKeyDown(Keys.RightShift);
 }

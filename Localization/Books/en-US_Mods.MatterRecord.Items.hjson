@@ -60,6 +60,8 @@ Faust: {
 	TheTaleOfTheHeikeHint: Wield the eerie blade and sever the withered bodies
 	CompendiumOfMateriaMedicaHint: Grasp the staff of life and gather nature's gifts among the herbs
 	TheCountOfMonteCristoHint: Return with nothing to seek the lost treasure or revenge
+	EnAttendantGodotHint: Await the result yet to arrive, until today's curtain falls
+	ShiftHint: Hold Shift to view record hints
 	HintList: Hints of records:
 	HintNotFound: - {0}
 	HintFound: - {0} (Found, submit it to the Recorder)
@@ -121,14 +123,14 @@ DonQuijoteDeLaMancha: {
 	Tier2_StabAfterDash: Enter stab state after dashing, right-click to cancel
 	Tier3_TauntOnHit: Taunt nearby enemies toward your windmill for 3 seconds when hurt
 	Tier4_StabDRAndMove: Gain 20% damage reduction while stabbing; hold UP to move
-	Tier5_ComboSystem: While Don Quixote is in your inventory, dealing melee damage grants a combo stack. Each stack grants +1% melee attack speed and +5% weapon size. Max 10 stacks.
+	Tier5_ComboSystem: While Don Quixote is in your hotbar, dealing melee damage grants a combo stack. Each stack grants +1% melee attack speed and +5% weapon size. Max 10 stacks.
 	Tier6_StabReduceCooldown: Stab hits reduce dash cooldown
 	Tier7_HitRestoreWing: Slash/stab hits restore flight time
-	Tier8_SpearThrow: Hold UP to throw a spear instead of slashing; slashing and charging are disabled while the spear is thrown (unimplemented)
+	Tier8_SpearThrow: Hold UP to throw a spear instead of slashing; slashing and charging are disabled while the spear is thrown
 	Tier9_ComboDecayAndCap20: Combo decay becomes -5, cap raised to 20
 	Tier10_WindmillErase: Windmill destroys touching hostile projectiles
 	Tier11_DashEraseHealCombo: Dash destroys projectiles and heals you while building combos
-	Tier12_SpearUpgrade: Spear throw upgrade (unimplemented)
+	Tier12_SpearUpgrade: After the spear is thrown you can switch weapons; the spear plants itself in place and keeps damaging nearby enemies
 	Tier13_Revive: Revive on fatal damage when combo is above 15
 	Tier14_BlockBoostWithWindmill: Higher block chance while a windmill is present
 }

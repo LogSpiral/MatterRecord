@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Terraria.ModLoader.IO;
 using Terraria.Utilities;
 
@@ -31,6 +31,7 @@ public class RecorderPlayer : ModPlayer
         ItemRecords.TheTaleOfTheHeike,
         ItemRecords.CompendiumOfMateriaMedica,
         ItemRecords.TheCountOfMonteCristo,
+        ItemRecords.EnAttendantGodot,
     ];
     public static IReadOnlySet<ItemRecords> RecordsToHint { get; } = RecordsToHintInternal;
     public static List<(string, ItemRecords)> GetNotHintedRecords()
