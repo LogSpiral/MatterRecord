@@ -24,7 +24,7 @@ namespace MatterRecord.Contents.Recorder.Dialogue
 
         public override void PostUpdate(Player player, LocalTriggerData data)
         {
-            if (data.TuningCounter == 2 && data.LifeCrystalCounter == 0 && _stage == 0 && !_player.AnyModuleActive)
+            if (data.TuningCounter == 2 && data.LifeCrystalCounter == 0 && _stage == 0 && !_player.AnyModuleActive && _player.GetFirstRecorder() != null)
             {
                 if (player.controlUseItem && player.HeldItem.type == ItemID.LifeCrystal && player.ConsumedLifeCrystals >= Player.LifeCrystalMax - 1)
                 {

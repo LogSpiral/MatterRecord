@@ -1,4 +1,4 @@
-Recorder: {
+﻿Recorder: {
 	FirstMeet: {
 		1: 初次见面，我叫{0}，目前正在寻找一些「事象记录」，有兴趣帮忙吗？
 		2: 有奖励吗？
@@ -83,6 +83,10 @@ Recorder: {
 	Charlie4: 这不好玩
 	Charlie5: ……
 	Charlie6: 湮灭弹储备归零，祝你好运
+	HealPotion1: 看起来有人忘带药水了？
+	HealPotion2: 仅此一次哦，下次我就不管了
+	HealPotion3: 你的药水哪去了？真是……
+	HealPotion4: 下次我绝对不会再管你了
 	CheatAh: 嗯哼？
 	CheatWhat: 在偷偷拿什么呢？
 	CrystalFull: 看起来你似乎已经达到了某种上限，如果不介意的话，可以分给我吗？

@@ -1,4 +1,4 @@
-Recorder: {
+﻿Recorder: {
 	FirstMeet: {
 		1: Pleased to meet you. I'm {0}, currently seeking certain “Records of Events”. Interested in lending a hand?
 		2: Is there a reward?
@@ -83,6 +83,10 @@ Recorder: {
 	Charlie4: This isn't fun
 	Charlie5: ......
 	Charlie6: Annihilation Rounds are all gone. Good luck
+	HealPotion1: Looks like someone forgot their potions?
+	HealPotion2: Just this once. Next time I won't bother.
+	HealPotion3: Where did your potions go? Honestly...
+	HealPotion4: I really won't help you next time.
 	CheatAh: Hm?
 	CheatWhat: What are you sneaking there?
 	CrystalFull: It seems you've hit your limit. If you don't mind, could you spare some for me?

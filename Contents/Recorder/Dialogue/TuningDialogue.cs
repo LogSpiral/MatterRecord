@@ -27,7 +27,7 @@ namespace MatterRecord.Contents.Recorder.Dialogue
             bool justEnteredNight = _wasDayTime && !Main.dayTime;
             _wasDayTime = Main.dayTime;
 
-            if (justEnteredNight && data.TuningCounter == 0 && _stage == 0 && !_player.AnyModuleActive)
+            if (justEnteredNight && data.TuningCounter == 0 && _stage == 0 && !_player.AnyModuleActive && _player.GetFirstRecorder() != null)
             {
                 if (Main.rand.NextBool(2))
                 {
