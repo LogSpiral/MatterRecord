@@ -125,7 +125,7 @@ public partial class MeleeAction // : ModType
                 targetedVector + Projectile.Center, 48f, ref point1);*/
         float t = fTimer;
         float sc = 1;
-        if (Owner is Player plr)
+        if (Owner is Player plr && UseWeaponScale)
             sc = plr.GetAdjustedItemScale(plr.HeldItem);
         for (int n = 0; n < 5; n++)
         {
@@ -188,7 +188,8 @@ public partial class MeleeAction // : ModType
         float sc = 1;
         if (Owner is Player plr)
         {
-            sc = plr.GetAdjustedItemScale(plr.HeldItem);
+            if (UseWeaponScale)
+                sc = plr.GetAdjustedItemScale(plr.HeldItem);
             drawCen += plr.gfxOffY * Vector2.UnitY;
         }
         return DrawingMethods.GetItemVertexes(finalOrigin, StandardInfo.standardRotation, OffsetRotation, Rotation, texture, KValue, OffsetSize * ModifyData.Size * sc, drawCen, Flip, alpha, StandardInfo.frame);

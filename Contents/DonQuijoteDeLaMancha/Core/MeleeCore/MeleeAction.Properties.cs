@@ -101,6 +101,11 @@ public partial class MeleeAction : ISequenceElement, ILoadable
     public virtual float OffsetSize => 1f;
 
     /// <summary>
+    /// 绘制（以及默认判定）时是否乘上武器大小。投掷长枪这种尺寸固定的动作要关掉。
+    /// </summary>
+    public virtual bool UseWeaponScale => true;
+
+    /// <summary>
     /// 是否具有攻击性
     /// </summary>
     public virtual bool Attacktive { get; }

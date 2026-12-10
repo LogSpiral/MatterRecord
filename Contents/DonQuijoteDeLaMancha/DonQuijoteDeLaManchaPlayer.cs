@@ -21,6 +21,8 @@ public class DonQuijoteDeLaManchaPlayer : ModPlayer
     public bool Dashing;
     public int DashCoolDown;
     public int DashCoolDownMax;
+    /// <summary>收枪途中翻滚踢击的冷却（帧）。只在 owner 端结算，不做同步。</summary>
+    public int KickCoolDown;
     public int StabTimeLeft;
     public Vector2 startPoint;
     public ItemDefinition itemDefinition = new();
@@ -315,6 +317,9 @@ public class DonQuijoteDeLaManchaPlayer : ModPlayer
 
         if (DashCoolDown > 0)
             DashCoolDown--;
+
+        if (KickCoolDown > 0)
+            KickCoolDown--;
 
         if (Dashing)
             Player.noKnockback = true;

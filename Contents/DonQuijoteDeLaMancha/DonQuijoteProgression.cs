@@ -1,4 +1,4 @@
-namespace MatterRecord.Contents.DonQuijoteDeLaMancha;
+﻿namespace MatterRecord.Contents.DonQuijoteDeLaMancha;
 
 /// <summary>
 /// 堂吉诃德进度锁：根据世界 Boss 击杀进度解锁各项能力。
@@ -27,20 +27,20 @@ public static class DonQuijoteProgression
     /// <summary>7. 挥砍/突刺命中恢复飞行时间 —— 史莱姆皇后</summary>
     public static bool Tier7_HitRestoreWing => NPC.downedQueenSlime;
 
-    /// <summary>8. 投掷长矛（预留，未实现） —— 任意机械Boss</summary>
+    /// <summary>8. 按住↑时挥砍改为投掷长矛，投掷期间不能用挥砍与冲锋 —— 任意机械Boss</summary>
     public static bool Tier8_SpearThrow => NPC.downedMechBossAny;
 
     /// <summary>9. 连击衰减改为-5，上限提升至20 —— 世花</summary>
     public static bool Tier9_ComboDecayAndCap20 => NPC.downedPlantBoss;
 
-    /// <summary>10. 风车摧毁接触的敌对弹幕 —— 石巨人</summary>
-    public static bool Tier10_WindmillErase => NPC.downedGolemBoss;
+    /// <summary>10. 投掷长矛返回时翻滚踢击可二次投出，追踪切割敌怪 —— 石巨人</summary>
+    public static bool Tier10_SpearUpgrade => NPC.downedGolemBoss;
 
-    /// <summary>11. 冲锋摧毁弹幕并回血，且增加连击 —— 猪鲨</summary>
-    public static bool Tier11_DashEraseHealCombo => NPC.downedFishron;
+    /// <summary>11. 风车摧毁接触的敌对弹幕 —— 猪鲨</summary>
+    public static bool Tier11_WindmillErase => NPC.downedFishron;
 
-    /// <summary>12. 投掷长矛加强（预留） —— 光女</summary>
-    public static bool Tier12_SpearUpgrade => NPC.downedEmpressOfLight;
+    /// <summary>12. 冲锋摧毁弹幕并回血，且增加连击 —— 光女</summary>
+    public static bool Tier12_DashEraseHealCombo => NPC.downedEmpressOfLight;
 
     /// <summary>13. 致命伤害时若连击>15则复活 —— 教徒</summary>
     public static bool Tier13_Revive => NPC.downedAncientCultist;

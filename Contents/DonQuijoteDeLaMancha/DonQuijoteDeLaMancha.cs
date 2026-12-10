@@ -333,9 +333,9 @@ public class DonQuijoteDeLaMancha : MeleeSequenceItem<DonQuijoteDeLaManchaProj>,
             ("Tier7_HitRestoreWing", DonQuijoteProgression.Tier7_HitRestoreWing, "史莱姆皇后"),
             ("Tier8_SpearThrow", DonQuijoteProgression.Tier8_SpearThrow, "任意机械Boss"),
             ("Tier9_ComboDecayAndCap20", DonQuijoteProgression.Tier9_ComboDecayAndCap20, "世花"),
-            ("Tier10_WindmillErase", DonQuijoteProgression.Tier10_WindmillErase, "石巨人"),
-            ("Tier11_DashEraseHealCombo", DonQuijoteProgression.Tier11_DashEraseHealCombo, "猪鲨"),
-            ("Tier12_SpearUpgrade", DonQuijoteProgression.Tier12_SpearUpgrade, "光女"),
+            ("Tier10_SpearUpgrade", DonQuijoteProgression.Tier10_SpearUpgrade, "石巨人"),
+            ("Tier11_WindmillErase", DonQuijoteProgression.Tier11_WindmillErase, "猪鲨"),
+            ("Tier12_DashEraseHealCombo", DonQuijoteProgression.Tier12_DashEraseHealCombo, "光女"),
             ("Tier13_Revive", DonQuijoteProgression.Tier13_Revive, "教徒"),
             ("Tier14_BlockBoostWithWindmill", DonQuijoteProgression.Tier14_BlockBoostWithWindmill, "月总"),
         };
@@ -456,6 +456,9 @@ public partial class DonQuijoteDeLaManchaProj : MeleeSequenceProj
 {
     public override bool LabeledAsCompleted => true;
 
+    /// <summary>翻滚踢动作的总帧数，踢击判定弹幕 <see cref="DonQuijoteKickRoll"/> 的生命周期跟着它走。</summary>
+    public const int KickDurationTicks = 22;
+
     public override void InitializeStandardInfo(StandardInfo standardInfo, VertexDrawStandardInfo vertexStandard)
     {
         standardInfo.itemType = ModContent.ItemType<DonQuijoteDeLaMancha>();
@@ -466,6 +469,27 @@ public partial class DonQuijoteDeLaManchaProj : MeleeSequenceProj
         Projectile.usesLocalNPCImmunity = true;
     }
 
+    /// <summary>
+    /// 取投掷中长枪的世界坐标，供 <see cref="DonQuijoteSpearProbe"/> 摆放判定箱；
+    /// 只有处在收枪阶段时才返回 true，其余阶段判定弹幕会自己消失。
+    /// </summary>
+    public bool TryGetThrowingSpear(out Vector2 center)
+    {
+        center = default;
+        if (CurrentElement is not Throwing throwing || throwing.IsCompleted || !throwing.IsReturning)
+            return false;
+        center = Player.Center + throwing.OffsetCenter + Player.gfxOffY * Vector2.UnitY;
+        return true;
+    }
+
+    /// <summary>
+    /// <see cref="DonQuijoteKickRoll"/> 撞到长枪后回调，结算交给投掷动作。
+    /// </summary>
+    public void TryKickSpear(Projectile roll)
+    {
+        if (CurrentElement is Throwing throwing)
+            throwing.TryKickFromRoll(roll);
+    }
     public override void UpdateStandardInfo(StandardInfo standardInfo, VertexDrawStandardInfo vertexStandard)
     {
         var mplr = Player.GetModPlayer<DonQuijoteDeLaManchaPlayer>();
@@ -482,6 +506,8 @@ public partial class DonQuijoteDeLaManchaProj : MeleeSequenceProj
 
         float attackSpeed = Player.GetAttackSpeed(DamageClass.Melee);
         int adjustedTimer = (int)Math.Round(timer / attackSpeed);
+        // 命中冷却专用：standardTimer 会被投掷的 165 帧蓄力带偏，这里存一份按攻速换算的
+        standardInfo.standardShotCooldown = Math.Clamp(adjustedTimer, 1, 30);
 
         if (Player.controlUseTile
             && SequenceModel?.CurrentElement is null or DonQuijoteDeLaManchaDash)
@@ -510,7 +536,14 @@ public partial class DonQuijoteDeLaManchaProj : MeleeSequenceProj
             MiscMethods.FastDust(target.Center + Main.rand.NextVector2Unit() * Main.rand.NextFloat(0, 16f), Main.rand.NextVector2Unit() * Main.rand.NextFloat(Main.rand.NextFloat(0, 8), 16), StandardInfo.standardColor);
 
         base.OnHitNPC(target, hit, damageDone);
-        Projectile.localNPCHitCooldown = Math.Clamp(StandardInfo.standardTimer / 2, 1, 514);
+        Projectile.localNPCHitCooldown = CurrentElement switch
+        {
+            // 贴脸旋转：固定短间隔，枪身贴着敌人连切
+            Throwing { CutActive: true } => Throwing.CutHitCooldown,
+            // 投出 / 钉住 / 收枪 / 踢出：按武器攻速换算，别被 standardTimer 的 165 带成 82 帧
+            Throwing => Math.Clamp(StandardInfo.standardShotCooldown / 2, 6, 40),
+            _ => Math.Clamp(StandardInfo.standardTimer / 2, 1, 514),
+        };
 
         if (CurrentElement is CustomSwooshInfo swoosh)
             swoosh.HandleHit(target, damageDone);
@@ -543,7 +576,7 @@ public partial class DonQuijoteDeLaManchaProj : MeleeSequenceProj
         innerGroup.DataList.Add(new() { Wrapper = new Wrapper(new DonQuijoteDeLaManchaStab() { givenCycle = 1, rangeOffsetMin = 0, rangeOffsetMax = 1, ModifyData = new(1.00f, .5f, .5f, 1.10f, 0, 1.00f) }), Argument = new(StabActive) });
 
         if (DonQuijoteProgression.Tier8_SpearThrow)
-            innerGroup.DataList.Add(new() { Wrapper = new Wrapper(new Throwing() { ModifyData = new(1, 1, 2, 4f, 30, 1) }), Argument = new(ControlUp) });
+            innerGroup.DataList.Add(new() { Wrapper = new Wrapper(new Throwing() { ModifyData = new(1, 1, 2, 1f, 20, 1) }), Argument = new(ControlUp) });
 
         innerGroup.DataList.Add(new() { Wrapper = new Wrapper(new CustomSwooshInfo()), Argument = new(Always) });
         var innerSequence = new Sequence();
@@ -688,7 +721,7 @@ public class WindMill : ModProjectile
 
     private void EraseEnemyProjectiles()
     {
-        if (!DonQuijoteProgression.Tier10_WindmillErase) return;
+        if (!DonQuijoteProgression.Tier11_WindmillErase) return;
 
         for (int i = 0; i < Main.maxProjectiles; i++)
         {

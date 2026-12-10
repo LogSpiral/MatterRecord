@@ -1,4 +1,4 @@
-LockedRecords:
+﻿LockedRecords:
 	'''
 	You can't use it right now, maybe someone is looking for it
 	[c/FFAF00:Record of Events]
@@ -126,12 +126,12 @@ DonQuijoteDeLaMancha: {
 	Tier5_ComboSystem: While Don Quixote is in your hotbar, dealing melee damage grants a combo stack. Each stack grants +1% melee attack speed and +5% weapon size. Max 10 stacks.
 	Tier6_StabReduceCooldown: Stab hits reduce dash cooldown
 	Tier7_HitRestoreWing: Slash/stab hits restore flight time
-	Tier8_SpearThrow: Hold UP to throw a spear instead of slashing; slashing and charging are disabled while the spear is thrown
+	Tier8_SpearThrow: Hold UP to throw the spear instead of slashing; while it is out you cannot slash or dash
 	Tier9_ComboDecayAndCap20: Combo decay becomes -5, cap raised to 20
-	Tier10_WindmillErase: Windmill destroys touching hostile projectiles
-	Tier11_DashEraseHealCombo: Dash destroys projectiles and heals you while building combos
-	Tier12_SpearUpgrade: After the spear is thrown you can switch weapons; the spear plants itself in place and keeps damaging nearby enemies
-	Tier13_Revive: Revive on fatal damage when combo is above 15
+	Tier10_SpearUpgrade: While the spear is flying back, left-click at the right moment to kick it into a second throw with boosted damage and homing
+	Tier11_WindmillErase: Windmill destroys touching hostile projectiles
+	Tier12_DashEraseHealCombo: Dash destroys projectiles and heals you while building combos
+	Tier13_Revive: Revive on fatal damage while your combo is above 15
 	Tier14_BlockBoostWithWindmill: Higher block chance while a windmill is present
 }
 
