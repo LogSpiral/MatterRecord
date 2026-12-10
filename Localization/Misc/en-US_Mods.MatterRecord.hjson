@@ -1,4 +1,4 @@
-Condition: {
+﻿Condition: {
 	DonQuijoteDeLaManchaDashCoolDownFinished: Don Quijote Dash Cooldown Finished
 	DonQuijoteDeLaManchaStabing: Don Quijote Stab State
 }
@@ -24,6 +24,18 @@ Sequence: {
 }
 
 NPCs: {
+	Trashicken: {
+		DisplayName: Trashicken
+	}
+
+	BigTrashicken: {
+		DisplayName: Big Trashicken
+
+		BossChecklistIntegration: {
+			SpawnInfo: Let a Trashicken eat enough garbage and it will grow into Big Trashicken
+		}
+	}
+
 	Recorder: {
 		DisplayName: Recorder
 		Name: Nina
@@ -68,6 +80,8 @@ NPCs: {
 }
 
 Bestiary: {
+	Trashicken: A little helper that cleans up the world for you. Fitted with a self-destruct device and a self-replication system, some also call it... the von Neumann chicken.
+	BigTrashicken: A Trashicken that grew enormous from eating too much garbage. It is very big now, and very angry.
 	Recorder: {
 		Common: She seems indifferent to everything, even her own work... (the rest of the writing has been smudged out)
 		Request: "{0}? I have something to tell you. Click this line with your mouse"
@@ -129,4 +143,18 @@ UI.SearchHint: Type the name of a tile to find
 RecipeGroups: {
 	SilverWatch: Silver Watch/Tungsten Watch
 	Musket: Musket/The Undertaker
+}
+
+
+Trashicken: {
+	Form: {
+		Peaceful: Peaceful
+		Hunter: Attack
+		Kamikaze: Kamikaze
+	}
+
+	FormChanged: Current mode: {0}
+
+	BigSpawnDisabled: Big Trashicken will no longer spawn
+	BigSpawnEnabled: Big Trashicken can spawn again
 }

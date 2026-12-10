@@ -1,4 +1,4 @@
-EternalWine: {
+﻿EternalWine: {
 	DisplayName: 永生之酒
 	Tooltip:
 		'''
@@ -289,5 +289,28 @@ ZenithBoulderEx: {
 		'''
 		天顶巨石变得更强大了，这都是天意啊
 		(W.I.P.)
+		'''
+}
+
+
+TrashickenRemote: {
+	DisplayName: 垃鸡遥控器
+	Tooltip:
+		'''
+		在鼠标位置召唤垃鸡支援
+		右键可更改垃鸡状态
+		背包内右键可禁止大垃鸡生成
+		进攻状态时，垃鸡会主动袭击受伤的敌人
+		大垃鸡存在时无法使用
+		“垃鸡们的控制装置，内置俄罗斯鸡块小游戏”
+		'''
+}
+
+TrashickenItem: {
+	DisplayName: 垃鸡
+	Tooltip:
+		'''
+		放出一个帮你清理地面的小家伙
+		不要让它吃太多
 		'''
 }

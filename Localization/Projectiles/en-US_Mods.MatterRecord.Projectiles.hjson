@@ -1,4 +1,4 @@
-DashingTortoiseShell.DisplayName: Spinning Jungle Tortoise Shell!!
+﻿DashingTortoiseShell.DisplayName: Spinning Jungle Tortoise Shell!!
 TheOldManAndTheSeaBobber.DisplayName: The Old Man and the Sea Bobber
 ZenithBoulderProjectile.DisplayName: Zenith Boulder
 DonQuijoteDeLaManchaProj.DisplayName: Don Quijote
@@ -21,3 +21,5 @@ ZenithMiniBoulder.DisplayName: Zenith Mini Boulder
 ZenithSubBoulder.DisplayName: Zenith Sub Boulder
 ZenithBoulderExplode.DisplayName: Zenith Boulder Explode
 LTFLaser.DisplayName: L T F Laser
+TrashickenExplosion.DisplayName: Fried Chicken
+BigTrashickenLaser.DisplayName: Chicken Laser Cannon

@@ -1,4 +1,4 @@
-EternalWine: {
+﻿EternalWine: {
 	DisplayName: Eternal Wine
 	Tooltip:
 		'''
@@ -286,4 +286,26 @@ EnAttendantGodot: {
 ZenithBoulderEx: {
 	DisplayName: Zenith Boulder Ex
 	Tooltip: ""
+}
+
+TrashickenRemote: {
+	DisplayName: Trashicken Remote
+	Tooltip:
+		'''
+		Summons a Trashicken at the cursor to back you up
+		Right-click to switch its mode
+		Right-click in the inventory to prevent Big Trashicken from spawning
+		In Attack mode, Trashickens go after wounded enemies
+		Cannot be used while Big Trashicken is around
+		“The Trashickens' control unit, with a built-in Russian chicken-nugget minigame”
+		'''
+}
+
+TrashickenItem: {
+	DisplayName: Trashicken
+	Tooltip:
+		'''
+		Releases a little helper that cleans the ground for you
+		Don't let it eat too much
+		'''
 }

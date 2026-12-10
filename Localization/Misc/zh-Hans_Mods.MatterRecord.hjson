@@ -1,4 +1,4 @@
-Condition: {
+﻿Condition: {
 	DonQuijoteDeLaManchaDashCoolDownFinished: 堂吉诃德-冲锋冷却结束
 	DonQuijoteDeLaManchaStabing: 堂吉诃德-突刺状态
 }
@@ -24,6 +24,18 @@ Sequence: {
 }
 
 NPCs: {
+	Trashicken: {
+		DisplayName: 垃鸡
+	}
+
+	BigTrashicken: {
+		DisplayName: 大垃鸡
+
+		BossChecklistIntegration: {
+			SpawnInfo: 让一只垃鸡吃掉足够多的垃圾，它就会长成大垃鸡
+		}
+	}
+
 	Recorder: {
 		DisplayName: 记录者
 		Name: 乐九
@@ -68,6 +80,8 @@ NPCs: {
 }
 
 Bestiary: {
+	Trashicken: 一个能够替你清洁世界的小家伙，搭载了自毁装置与自我复制系统，也有人称其为……冯诺依曼鸡
+	BigTrashicken: 摄入太多垃圾导致极巨化的垃鸡，它现在很大，也非常生气
 	Recorder: {
 		Common: 她似乎对一切事物都不感兴趣，即便是对于自己的工作也是一样……(后面的字迹被涂抹掉了)
 		Request: "{0}？我有些话要和你说，用鼠标点一下这行字吧"
@@ -129,4 +143,18 @@ UI.SearchHint: 输入显示的图格名进行查找
 RecipeGroups: {
 	SilverWatch: 银表/钨表
 	Musket: 火枪/送葬者
+}
+
+
+Trashicken: {
+	Form: {
+		Peaceful: 和平
+		Hunter: 进攻
+		Kamikaze: 自爆
+	}
+
+	FormChanged: 当前状态:{0}
+
+	BigSpawnDisabled: 大垃鸡不再生成
+	BigSpawnEnabled: 大垃鸡允许生成
 }
