@@ -174,6 +174,10 @@ public partial class Trashicken : ModNPC
 
     public override void AI()
     {
+        // 不在进化时清掉音效标记，避免 NPC 实例复用后漏放
+        if (!Evolving)
+            _evolveSoundPlayed = false;
+
         // 进化动画期间冻住：不跑形态逻辑、不做决策，只播动画
         if (Evolving)
         {

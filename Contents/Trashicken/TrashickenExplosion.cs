@@ -89,13 +89,13 @@ public class TrashickenExplosion : ModProjectile
         modifiers.FinalDamage /= Main.GameModeInfo.EnemyDamageMultiplier * 2f;
     }
 
-    // 沙滩球分支（ai[1]==1，被击杀延迟爆炸）对大垃鸡造成 3 倍伤害且完全无视防御：
+    // 沙滩球分支（ai[1]==1，被击杀延迟爆炸）对大垃鸡造成 4 倍伤害且完全无视防御：
     // 鼓励玩家把炸鸡推向大垃鸡当炮弹用。
     public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
     {
         if (target.type == ModContent.NPCType<BigTrashicken>() && Projectile.ai[1] == 1f)
         {
-            modifiers.FinalDamage *= 3f;
+            modifiers.FinalDamage *= 4f;
             // 1f = 完全无视防御（tML 的 ScalingArmorPenetration 语义）
             modifiers.ScalingArmorPenetration += 1f;
         }
