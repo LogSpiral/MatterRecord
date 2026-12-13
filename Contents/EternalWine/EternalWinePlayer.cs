@@ -1,4 +1,4 @@
-﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using MonoMod.Cil;
 using System;
@@ -48,31 +48,88 @@ public class EternalWinePlayer : ModPlayer
         base.Load();
     }
 
+    public override void Unload()
+    {
+        IL_Player.UpdateLifeRegen -= LifeDebtPaying;
+
+        base.Unload();
+    }
+
+    /// <summary>
+    /// 「生命债」的偿还：本来要回血的那 120 点再生计数，改成扣 1 点债。
+    /// <para>
+    /// 注入点选在 <c>this.lifeRegenCount += this.lifeRegen;</c> 的 <c>stfld</c> 之后，
+    /// 不再用原来「数第三个 <c>ldc.i4 120</c>、往前退一条」的定位。后者依赖 120
+    /// 前面紧挨着 <c>ldarg0</c>，一旦别的 mod 也 IL hook 这个方法就会错位——
+    /// 比如明日方舟的 <c>RecoverySuppressionSystem</c> 会往 <c>ldc.i4 120</c> 前面插
+    /// <c>ldarg0; call</c>，结果委托执行时栈顶不是 <c>Player</c> 而是 <c>lifeRegenCount</c>，
+    /// <c>plr</c> 就成了 null / 垃圾引用。异常被 <c>Main.DoUpdateInWorld</c> 的
+    /// try/catch 吞掉后，<c>Player.Update</c> 从 <c>UpdateLifeRegen</c> 处中断，
+    /// 玩家就表现为完全无法行动。
+    /// </para>
+    /// <para>
+    /// 注意 <c>EmitLdarg0</c> 必须在 <c>EmitDelegate</c> 之前：调用约定要求参数先压栈，
+    /// 顺序反了会把栈上的计数当成 Player 传进去。
+    /// </para>
+    /// </summary>
     private void LifeDebtPaying(ILContext il)
     {
-        ILCursor cursor = new ILCursor(il);
-        for (int n = 0; n < 3; n++)
-            if (!cursor.TryGotoNext(i => i.MatchLdcI4(120)))
-                return;
+        var instrs = il.Body.Instructions;
 
-        cursor.Index--;
+        // 回血循环的条件是 `lifeRegenCount >= 120`，它用的 `ldc.i4 120`
+        // 在方法里排第三个（前两个分别在 starving 和 `-= 120` 里）。
+        int idx120 = -1;
+        int seen = 0;
+        for (int i = 0; i < instrs.Count; i++)
+        {
+            if (!instrs[i].MatchLdcI4(120))
+                continue;
+
+            if (++seen == 3)
+            {
+                idx120 = i;
+                break;
+            }
+        }
+
+        if (idx120 < 0)
+            return;
+
+        // 从 120 往前找最近的 `ldfld lifeRegenCount`，把委托插在它前面。
+        // 必须插在 ldfld 之前，委托扣的是字段，紧随其后的 ldfld 才读得到扣后的值。
+        // 原来的写法只往前退一条：没有别的 mod 时 120 前面就是 ldfld，没问题；
+        // 明日方舟在 120 前面插了 `ldarg0; call`，注入点就落到 ldfld 之后了——
+        // 字段虽然扣了，可栈上压着的还是扣之前的旧计数，后面的比较用的正是这个旧值，
+        // 于是回血照常，生命停滞看起来就没生效。
+        int idxLdfld = -1;
+        for (int i = idx120 - 1; i >= 0; i--)
+        {
+            if (instrs[i].MatchLdfld<Player>(nameof(Player.lifeRegenCount)))
+            {
+                idxLdfld = i;
+                break;
+            }
+        }
+
+        if (idxLdfld < 0)
+            return;
+
+        ILCursor cursor = new(il);
+        cursor.Index = idxLdfld;
+
+        // 先压参数、再调委托，plr 永远是我们压进去的 this
+        cursor.EmitLdarg0();
         cursor.EmitDelegate<Action<Player>>(plr =>
         {
-            var mplr = plr.GetModPlayer<EternalWinePlayer>();
+            if (!plr.TryGetModPlayer<EternalWinePlayer>(out var mplr))
+                return;
+
             while (mplr._lifeDebt > 0 && plr.lifeRegenCount >= 120)
             {
                 plr.lifeRegenCount -= 120;
                 mplr._lifeDebt--;
             }
         });
-        cursor.EmitLdarg0();
-    }
-
-    public override void Unload()
-    {
-        IL_Player.UpdateLifeRegen -= LifeDebtPaying;
-
-        base.Unload();
     }
 
     public override void ResetEffects()
