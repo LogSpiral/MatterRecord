@@ -667,7 +667,7 @@ partial class DonQuijoteDeLaManchaProj
         // ---- 切割的打击感 ----
         private const float CutShakePerFrame = .05f;     // 切割期间每帧的持续小震
         private const float CutShakePerHit = .3f;        // 每切中一下的脉冲震
-        private const float ReboundHomingTurn = .08f; // 每帧朝目标转向的比例
+        private const float ReboundHomingTurn = .6f; // 每帧朝目标转向的比例
 
         // ---- 收枪返回：匀速飞回时若玩家跑远，Timer 会在长枪到位前归 0 导致闪现 ----
         // 前 ReturnChaseGrace 帧（2 秒）保持匀速让玩家能预判踢击时机；
