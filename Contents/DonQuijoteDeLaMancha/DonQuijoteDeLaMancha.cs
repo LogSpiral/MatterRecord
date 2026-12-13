@@ -1,4 +1,4 @@
-﻿using MatterRecord.Contents.DonQuijoteDeLaMancha.Core;
+using MatterRecord.Contents.DonQuijoteDeLaMancha.Core;
 using MatterRecord.Contents.DonQuijoteDeLaMancha.Core.BuiltInGroups;
 using MatterRecord.Contents.DonQuijoteDeLaMancha.Core.MeleeCore;
 using MatterRecord.Contents.Recorder;
@@ -726,7 +726,9 @@ public class WindMill : ModProjectile
         for (int i = 0; i < Main.maxProjectiles; i++)
         {
             Projectile p = Main.projectile[i];
-            if (!p.active || p.friendly)
+            // 和冲锋那边一致：hostile 才代表「会伤害玩家」。
+            // 只看 friendly 会把中立/装饰弹幕一起删掉。
+            if (!p.active || p.friendly || !p.hostile)
                 continue;
             if (!p.Hitbox.Intersects(Projectile.Hitbox))
                 continue;

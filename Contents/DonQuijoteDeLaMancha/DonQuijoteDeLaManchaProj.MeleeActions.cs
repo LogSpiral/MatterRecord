@@ -1,4 +1,4 @@
-﻿using MatterRecord.Contents.DonQuijoteDeLaMancha.Core;
+using MatterRecord.Contents.DonQuijoteDeLaMancha.Core;
 using MatterRecord.Contents.DonQuijoteDeLaMancha.Core.MeleeCore;
 using MatterRecord.Contents.DonQuijoteDeLaMancha.Core.StandardMelee;
 using MatterRecord.Contents.DonQuijoteDeLaMancha.Core.Visuals;
@@ -9,6 +9,7 @@ using System;
 using Terraria.Audio;
 using MatterRecord.Contents.TheManInTheHighCastle;
 using MatterRecord.Contents.EternalWine;
+using System.Collections.Generic;
 using System.IO;
 namespace MatterRecord.Contents.DonQuijoteDeLaMancha;
 
@@ -227,7 +228,9 @@ partial class DonQuijoteDeLaManchaProj
             for (int i = 0; i < Main.maxProjectiles; i++)
             {
                 Projectile p = Main.projectile[i];
-                if (!p.active || p.friendly) continue;
+                // 只认真正的敌方弹幕：hostile 才代表「会伤害玩家」。
+                // 只看 !friendly 会把中立/装饰弹幕一起吃掉。
+                if (!p.active || p.friendly || !p.hostile) continue;
                 if (!p.Hitbox.Intersects(player.Hitbox)) continue;
 
                 if (Main.netMode == NetmodeID.MultiplayerClient)
